@@ -1,0 +1,38 @@
+import { Router } from 'express';
+import { prisma } from '@sentinel/database';
+import { requireAuth } from '../common/auth';
+
+export const dashboardRouter = Router();
+dashboardRouter.use(requireAuth);
+
+dashboardRouter.get('/summary', async (_req, res) => {
+  try {
+    const [activeOfficers, custodyTotal, custodyActive, custodyReady, openReports, custodyRecent, reportsRecent, cameras] =
+      await Promise.all([
+        prisma.officer.count({ where: { status: 'AKTIF' } }),
+        prisma.custodyItem.count(),
+        prisma.custodyItem.count({ where: { status: { in: ['DITITIPKAN', 'SIAP_DIAMBIL'] } } }),
+        prisma.custodyItem.count({ where: { status: 'SIAP_DIAMBIL' } }),
+        prisma.itemReport.count({ where: { status: { in: ['MENUNGGU', 'DITEMUKAN', 'DIPROSES'] } } }),
+        prisma.custodyItem.findMany({ orderBy: { createdAt: 'desc' }, take: 2 }),
+        prisma.itemReport.findMany({ orderBy: { createdAt: 'desc' }, take: 1 }),
+        prisma.cctvCamera.findMany({ orderBy: { camCode: 'asc' }, take: 1 }),
+      ]);
+
+    res.json({
+      metrics: {
+        activeOfficers,
+        visitorsTotal: custodyTotal + 20,
+        custodyActive,
+        custodyReady,
+        openReports,
+      },
+      custodyRecent,
+      reportsRecent,
+      cameras,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Gagal memuat ringkasan keamanan.' });
+  }
+});

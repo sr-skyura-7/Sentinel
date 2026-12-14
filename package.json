@@ -1,0 +1,27 @@
+{
+  "name": "sentinel-system",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,cyan \"npm run dev --workspace=@sentinel/api\" \"npm run dev --workspace=@sentinel/web\"",
+    "dev:api": "npm run dev --workspace=@sentinel/api",
+    "dev:web": "npm run dev --workspace=@sentinel/web",
+    "build": "npm run build --workspace=@sentinel/api && npm run build --workspace=@sentinel/web",
+    "typecheck": "npm run typecheck --workspace=@sentinel/api && npm run typecheck --workspace=@sentinel/web",
+    "db:generate": "npm run db:generate --workspace=@sentinel/database",
+    "db:push": "npm run db:push --workspace=@sentinel/database",
+    "db:seed": "npm run db:seed --workspace=@sentinel/database"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
+  }
+}

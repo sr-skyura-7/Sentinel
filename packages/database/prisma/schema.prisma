@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum OfficerRole {
+  KOMANDAN
+  SATPAM
+  OPERATOR_CCTV
+}
+
+enum OfficerStatus {
+  AKTIF
+  CUTI
+}
+
+enum CustodyStatus {
+  DITITIPKAN
+  SIAP_DIAMBIL
+  SUDAH_DIAMBIL
+}
+
+enum ReportType {
+  HILANG
+  TEMUAN
+}
+
+enum ReportStatus {
+  MENUNGGU
+  DITEMUKAN
+  DIPROSES
+  SELESAI
+}
+
+enum CameraStatus {
+  ONLINE
+  OFFLINE
+}
+
+model Officer {
+  id           Int           @id @default(autoincrement())
+  employeeCode String        @unique @map("employee_code") @db.VarChar(30)
+  fullName     String        @map("full_name") @db.VarChar(120)
+  email        String        @unique @db.VarChar(150)
+  passwordHash String        @map("password_hash") @db.Text
+  phone        String?       @db.VarChar(30)
+  role         OfficerRole   @default(SATPAM)
+  squadName    String        @default("Shift Pagi (07:00–15:00)") @map("squad_name") @db.VarChar(60)
+  postName     String        @default("Pos Gerbang Utama") @map("post_name") @db.VarChar(100)
+  status       OfficerStatus @default(AKTIF)
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@map("officers")
+}
+
+model CustodyItem {
+  id             Int           @id @default(autoincrement())
+  ticketCode     String        @unique @map("ticket_code") @db.VarChar(20)
+  ownerName      String        @map("owner_name") @db.VarChar(120)
+  identityNumber String        @map("identity_number") @db.VarChar(50)
+  phone          String        @db.VarChar(30)
+  category       String        @db.VarChar(80)
+  itemName       String        @map("item_name") @db.VarChar(160)
+  rackCode       String        @default("Rak Pos T-024") @map("rack_code") @db.VarChar(60)
+  conditionNote  String?       @map("condition_note") @db.Text
+  photoLabel     String        @default("Foto_Barang.jpg") @map("photo_label") @db.VarChar(100)
+  status         CustodyStatus @default(DITITIPKAN)
+  postName       String        @default("Pos Gerbang Utama") @map("post_name") @db.VarChar(100)
+  officerName    String        @default("Rizky Pratama") @map("officer_name") @db.VarChar(100)
+  signatureUrl   String?       @map("signature_url") @db.Text
+  pickedUpAt     DateTime?     @map("picked_up_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@map("custody_items")
+}
+
+model ItemReport {
+  id            Int          @id @default(autoincrement())
+  reportCode    String       @unique @map("report_code") @db.VarChar(20)
+  type          ReportType
+  reporterName  String       @map("reporter_name") @db.VarChar(120)
+  phone         String?      @db.VarChar(30)
+  category      String       @db.VarChar(80)
+  itemName      String       @map("item_name") @db.VarChar(160)
+  locationNote  String       @map("location_note") @db.VarChar(160)
+  description   String?      @db.Text
+  photoLabel    String       @default("Foto_Temuan.jpg") @map("photo_label") @db.VarChar(100)
+  status        ReportStatus @default(MENUNGGU)
+  recipientName String?      @map("recipient_name") @db.VarChar(120)
+  recipientIdNo String?      @map("recipient_id_no") @db.VarChar(50)
+  signatureUrl  String?      @map("signature_url") @db.Text
+  handedOverAt  DateTime?    @map("handed_over_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@map("item_reports")
+}
+
+model CctvCamera {
+  id             Int          @id @default(autoincrement())
+  camCode        String       @unique @map("cam_code") @db.VarChar(20)
+  name           String       @db.VarChar(120)
+  location       String       @db.VarChar(160)
+  bitrate        String       @default("4096 kbps") @db.VarChar(30)
+  telemetryLabel String       @default("KONDISI AMAN: TIDAK ADA ANOMALI") @map("telemetry_label") @db.VarChar(120)
+  status         CameraStatus @default(ONLINE)
+
+  @@map("cctv_cameras")
+}
+
+model MutationLog {
+  id            Int      @id @default(autoincrement())
+  shiftName     String   @map("shift_name") @db.VarChar(50)
+  badgeLabel    String   @default("Tercatat") @map("badge_label") @db.VarChar(40)
+  activityTitle String   @map("activity_title") @db.VarChar(160)
+  notes         String?  @db.Text
+  officerName   String   @default("Budi Santoso") @map("officer_name") @db.VarChar(100)
+  loggedAt      DateTime @default(now()) @map("logged_at")
+
+  @@map("mutation_logs")
+}
+
+model AppSetting {
+  settingKey String   @id @map("setting_key") @db.VarChar(80)
+  valueJson  Json     @map("value_json")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
