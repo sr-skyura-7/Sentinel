@@ -81,6 +81,15 @@ penitipanRouter.patch('/:id', uploadPhoto.single('photo'), async (req, res) => {
       res.status(400).json({ message: 'ID penitipan tidak valid.' });
       return;
     }
+    const existing = await prisma.custodyItem.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ message: 'Data penitipan tidak ditemukan.' });
+      return;
+    }
+    if (existing.status === 'SUDAH_DIAMBIL') {
+      res.status(409).json({ message: 'Penitipan yang sudah diambil tidak dapat diubah.' });
+      return;
+    }
     const updated = await prisma.custodyItem.update({
       where: { id },
       data: {
@@ -114,6 +123,15 @@ penitipanRouter.post('/:id/verify-pickup', async (req, res) => {
       res.status(400).json({ message: 'Tanda tangan digital wajib diisi.' });
       return;
     }
+    const existing = await prisma.custodyItem.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ message: 'Data penitipan tidak ditemukan.' });
+      return;
+    }
+    if (existing.status === 'SUDAH_DIAMBIL') {
+      res.status(409).json({ message: 'Penitipan ini sudah diverifikasi diambil sebelumnya.' });
+      return;
+    }
     const updated = await prisma.custodyItem.update({
       where: { id },
       data: { status: 'SUDAH_DIAMBIL', signatureUrl, pickedUpAt: new Date() },
@@ -130,6 +148,15 @@ penitipanRouter.delete('/:id', async (req, res) => {
     const id = parsePositiveIntId(req.params.id);
     if (!id) {
       res.status(400).json({ message: 'ID penitipan tidak valid.' });
+      return;
+    }
+    const existing = await prisma.custodyItem.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ message: 'Data penitipan tidak ditemukan.' });
+      return;
+    }
+    if (existing.status === 'SUDAH_DIAMBIL') {
+      res.status(409).json({ message: 'Arsip penitipan yang sudah diambil tidak dapat dihapus.' });
       return;
     }
     await prisma.custodyItem.delete({ where: { id } });

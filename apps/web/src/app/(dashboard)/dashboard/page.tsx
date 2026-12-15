@@ -70,6 +70,7 @@ interface DashboardResponse {
 }
 
 interface DetailItem {
+  id: number;
   kind: "custody" | "report";
   code: string;
   title: string;
@@ -78,11 +79,12 @@ interface DetailItem {
   contact: string;
   category: string;
   location: string;
+  rawStatus: string;
   statusLabel: string;
   tone: "emerald" | "amber" | "sky" | "rose";
   photoLabel: string;
   note: string | null;
-  officerText: string;
+  officerText: string | null;
   time: string;
   href: string;
 }
@@ -212,6 +214,7 @@ export default function DashboardPage() {
     const badge = c.status === "SIAP_DIAMBIL" ? "Siap Diambil" : c.status === "SUDAH_DIAMBIL" ? "Sudah Diambil" : "Dititipkan";
     const tone = (c.status === "SIAP_DIAMBIL" ? "amber" : c.status === "SUDAH_DIAMBIL" ? "emerald" : "sky") as "amber" | "emerald" | "sky";
     const detail: DetailItem = {
+      id: c.id,
       kind: "custody",
       code: c.ticketCode,
       title: c.itemName,
@@ -220,11 +223,12 @@ export default function DashboardPage() {
       contact: c.phone || "-",
       category: c.category,
       location: c.conditionNote || "Pos Utama",
+      rawStatus: c.status,
       statusLabel,
       tone,
       photoLabel: c.photoLabel,
       note: c.conditionNote,
-      officerText: c.officer ? `${c.officer.fullName} (ID: ${c.officer.id})` : "Petugas Pos Jaga",
+      officerText: c.officer ? `${c.officer.fullName} (ID: ${c.officer.id})` : null,
       time,
       href: "/penitipan",
     };
@@ -258,6 +262,7 @@ export default function DashboardPage() {
           : "Menunggu Tindak Lanjut";
       const tone = (r.status === "DITEMUKAN" || r.status === "SELESAI" ? "emerald" : r.status === "DIPROSES" ? "amber" : "sky") as "emerald" | "amber" | "sky";
       const detail: DetailItem = {
+        id: r.id,
         kind: "report",
         code: r.reportCode,
         title: r.itemName,
@@ -266,11 +271,12 @@ export default function DashboardPage() {
         contact: r.phone || "-",
         category: r.category,
         location: r.locationNote,
+        rawStatus: r.status,
         statusLabel,
         tone,
         photoLabel: r.photoLabel,
         note: r.description,
-        officerText: "Petugas Pos Jaga",
+        officerText: null,
         time,
         href: "/laporan",
       };
@@ -453,14 +459,6 @@ export default function DashboardPage() {
                         <Clock className="w-3 h-3" /> {c.time}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <Link
-                          href={c.href}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-sky-500/40 text-sky-700 dark:text-sky-400 hover:bg-sky-500/10 active:scale-[0.97] transition-all"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          <span>Edit</span>
-                        </Link>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -513,12 +511,6 @@ export default function DashboardPage() {
                         >
                           <Eye className="w-3 h-3 text-sky-700 dark:text-sky-400" /> Detail
                         </button>
-                        <Link
-                          href={c.href}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-500/40 text-sky-700 dark:text-sky-400 font-semibold"
-                        >
-                          <Pencil className="w-3 h-3" /> Edit
-                        </Link>
                       </td>
                     </tr>
                   );
@@ -701,7 +693,7 @@ export default function DashboardPage() {
 
             {/* Catatan & Petugas Pemeriksa */}
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-              <div className="sm:col-span-3 space-y-1">
+              <div className={`${detailItem.officerText ? "sm:col-span-3" : "sm:col-span-5"} space-y-1`}>
                 <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
                   {detailItem.kind === "custody" ? "Catatan Kondisi Fisik Barang" : "Kronologi Temuan / Keterangan"}
                 </span>
@@ -709,14 +701,16 @@ export default function DashboardPage() {
                   {detailItem.note || "Tidak ada catatan tambahan."}
                 </div>
               </div>
-              <div className="sm:col-span-2 space-y-1">
-                <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
-                  Petugas Satpam Pemeriksa
-                </span>
-                <div className="rounded-xl px-3.5 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)]">
-                  {detailItem.officerText}
+              {detailItem.officerText && (
+                <div className="sm:col-span-2 space-y-1">
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
+                    Petugas Satpam Pemeriksa
+                  </span>
+                  <div className="rounded-xl px-3.5 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)]">
+                    {detailItem.officerText}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Footer */}
@@ -727,21 +721,56 @@ export default function DashboardPage() {
                   {detailItem.kind === "custody" ? "ID Registrasi" : "No Laporan"}: {detailItem.code} • Waktu: {detailItem.time}
                 </span>
               </div>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                {((detailItem.kind === "custody" && detailItem.rawStatus !== "SUDAH_DIAMBIL") ||
+                  (detailItem.kind === "report" && detailItem.rawStatus !== "SELESAI")) && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Ubah status"
+                      value={detailItem.rawStatus}
+                      onChange={async (e) => {
+                        const nextStatus = e.target.value;
+                        try {
+                          const endpoint =
+                            detailItem.kind === "custody"
+                              ? `/penitipan/${detailItem.id}`
+                              : `/laporan/${detailItem.id}`;
+                          await apiFetch(endpoint, {
+                            method: "PATCH",
+                            body: JSON.stringify({ status: nextStatus }),
+                          });
+                          toast(`Status ${detailItem.code} diperbarui`);
+                          setDetailItem(null);
+                          loadSummary(true);
+                        } catch (err) {
+                          toast((err as Error).message, { kind: "error" });
+                        }
+                      }}
+                      className="sentinel-input rounded-xl px-3 py-2 text-xs font-semibold"
+                    >
+                      {detailItem.kind === "custody" ? (
+                        <>
+                          <option value="DITITIPKAN">Dititipkan</option>
+                          <option value="SIAP_DIAMBIL">Siap Diambil</option>
+                          <option value="SUDAH_DIAMBIL">Sudah Diambil</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="MENUNGGU">Menunggu</option>
+                          <option value="DITEMUKAN">Ditemukan</option>
+                          <option value="DIPROSES">Diproses</option>
+                          <option value="SELESAI">Selesai</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                )}
                 <button
                   onClick={() => setDetailItem(null)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-card)] text-[var(--text-primary)]"
                 >
                   Tutup
                 </button>
-                <Link
-                  href={detailItem.href}
-                  onClick={() => setDetailItem(null)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-500 text-white hover:opacity-95"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>{detailItem.kind === "custody" ? "Edit Data Titipan" : "Edit Laporan"}</span>
-                </Link>
               </div>
             </div>
           </div>
