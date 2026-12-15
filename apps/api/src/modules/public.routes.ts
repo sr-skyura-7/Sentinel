@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@sentinel/database';
+import { uploadPhoto } from '../common/upload';
 
 export const publicRouter = Router();
 
@@ -43,7 +44,7 @@ publicRouter.get('/track', async (req, res) => {
   }
 });
 
-publicRouter.post('/report', async (req, res) => {
+publicRouter.post('/report', uploadPhoto.single('photo'), async (req, res) => {
   try {
     const { reporterName, phone, category, itemName, locationNote, description } = req.body;
     if (!reporterName || !itemName || !locationNote) {
@@ -63,6 +64,7 @@ publicRouter.post('/report', async (req, res) => {
         itemName,
         locationNote,
         description: description || null,
+        photoLabel: req.file?.filename || `${itemName.split(' ')[0]}_${reportCode}.jpg`,
         status: 'MENUNGGU',
       },
     });

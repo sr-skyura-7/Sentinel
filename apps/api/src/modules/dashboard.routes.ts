@@ -15,7 +15,11 @@ dashboardRouter.get('/summary', async (_req, res) => {
         prisma.custodyItem.count({ where: { status: 'SIAP_DIAMBIL' } }),
         prisma.itemReport.count({ where: { status: { in: ['MENUNGGU', 'DITEMUKAN', 'DIPROSES'] } } }),
         prisma.itemReport.count({ where: { status: 'DIPROSES' } }),
-        prisma.custodyItem.findMany({ orderBy: { createdAt: 'desc' }, take: 2 }),
+        prisma.custodyItem.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 2,
+          include: { officer: { select: { id: true, fullName: true } } },
+        }),
         prisma.itemReport.findMany({ orderBy: { createdAt: 'desc' }, take: 1 }),
       ]);
 

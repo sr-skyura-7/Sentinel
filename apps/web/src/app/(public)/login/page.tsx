@@ -91,10 +91,10 @@ export default function LoginPage() {
       <div className="relative flex flex-col items-center justify-center p-6 sm:p-10">
         <button
           onClick={toggleTheme}
-          className="absolute top-6 right-6 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)]"
+          aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+          className="absolute top-6 right-6 p-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
         >
-          {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" /> : <Moon className="w-3.5 h-3.5 text-blue-600" />}
-          <span>{theme === "dark" ? "Mode Terang" : "Mode Gelap"}</span>
+          {theme === "dark" ? <Sun className="w-4 h-4 text-sky-700 dark:text-sky-400" /> : <Moon className="w-4 h-4 text-blue-600" />}
         </button>
 
         <div className="w-full max-w-md sentinel-card rounded-2xl p-6 sm:p-8 space-y-6">

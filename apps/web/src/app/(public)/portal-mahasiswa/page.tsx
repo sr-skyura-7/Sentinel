@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Camera,
   Check,
   GraduationCap,
   MapPin,
@@ -12,6 +13,7 @@ import {
   Search,
   Shield,
   Sun,
+  X,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useTheme } from "@/components/ThemeProvider";
@@ -44,6 +46,8 @@ export default function PortalMahasiswaPage() {
   const [trackResults, setTrackResults] = useState<{ custody: CustodySummary[]; reports: ReportSummary[] } | null>(null);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     reporterName: "",
@@ -76,18 +80,44 @@ export default function PortalMahasiswaPage() {
     }
   };
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(file);
+    setPhotoPreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  const clearPhoto = () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview(null);
+  };
+
   const handleSelfReport = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const fd = new FormData();
+      fd.append("reporterName", form.reporterName);
+      fd.append("identityNumber", form.identityNumber);
+      fd.append("phone", form.phone);
+      fd.append("category", form.category);
+      fd.append("itemName", form.itemName);
+      fd.append("locationNote", form.locationNote);
+      fd.append("description", form.description);
+      if (photoFile) {
+        fd.append("photo", photoFile);
+      }
+
       const created = await apiFetch<ReportSummary>("/public/report", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: fd,
       });
       toast(`Laporan ${created.reportCode} berhasil dikirim!`, {
         description: "Petugas pos keamanan akan segera memverifikasi dan mencocokkan barang temuan.",
       });
       setReportModalOpen(false);
+      clearPhoto();
       setForm({
         reporterName: "",
         identityNumber: "",
@@ -443,6 +473,47 @@ export default function PortalMahasiswaPage() {
               placeholder="Jelaskan ciri fisik barang atau waktu terakhir terlihat..."
               className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
             />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+              Foto Referensi Barang <span className="text-[11px] font-normal">(Opsional)</span>
+            </label>
+            {photoPreview ? (
+              <div className="relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 flex items-center gap-3">
+                <img
+                  src={photoPreview}
+                  alt="Preview foto barang"
+                  className="w-16 h-16 rounded-lg object-cover border border-[var(--border-subtle)] shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold truncate text-[var(--text-primary)]">{photoFile?.name}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    Foto referensi siap dikirim bersama laporan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearPhoto}
+                  aria-label="Hapus foto"
+                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-500 hover:bg-[var(--bg-card)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center gap-3 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/60 hover:border-emerald-500/50 px-3.5 py-2.5 cursor-pointer transition-colors">
+                <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Camera className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">Pilih foto barang (jika ada)</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Tidak wajib — kosongkan jika tidak memiliki foto barang yang hilang.
+                  </p>
+                </div>
+                <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
+              </label>
+            )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button

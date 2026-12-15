@@ -144,6 +144,26 @@ body {
   animation: sentinelBackdropIn 0.18s ease-out both;
 }
 
+@keyframes sentinelShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.sentinel-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    rgba(148, 163, 184, 0.22) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: sentinelShimmer 1.4s ease-in-out infinite;
+}
+
 @media print {
   .no-print {
     display: none !important;

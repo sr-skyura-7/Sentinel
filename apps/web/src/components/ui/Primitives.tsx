@@ -8,20 +8,31 @@ export function MetricCard({
   value,
   sublabel,
   accentColor = "bg-sky-500",
+  loading = false,
 }: {
   label: string;
   value: string | number;
   sublabel: string;
   accentColor?: string;
+  loading?: boolean;
 }) {
   return (
     <div className="sentinel-card sentinel-card-interactive rounded-xl p-4 flex flex-col justify-between gap-3">
       <div>
         <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
-        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
-          {value}
-        </p>
-        <p className="text-xs text-[var(--text-secondary)] mt-1">{sublabel}</p>
+        {loading ? (
+          <div className="space-y-2 mt-2">
+            <div className="h-8 w-16 rounded-lg sentinel-skeleton" />
+            <div className="h-3.5 w-28 rounded-md sentinel-skeleton" />
+          </div>
+        ) : (
+          <>
+            <p className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1 tabular-nums">
+              {value}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">{sublabel}</p>
+          </>
+        )}
       </div>
       <div className={`h-1 w-full rounded-full ${accentColor} opacity-90`} />
     </div>
