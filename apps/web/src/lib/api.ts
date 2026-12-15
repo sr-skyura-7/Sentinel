@@ -1,4 +1,10 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+
+export function getUploadUrl(photoLabel?: string | null): string | null {
+  if (!photoLabel || !photoLabel.startsWith("foto-")) return null;
+  return `${API_ORIGIN}/uploads/${encodeURIComponent(photoLabel)}`;
+}
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

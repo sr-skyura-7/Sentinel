@@ -17,7 +17,6 @@ import {
   Shield,
   Umbrella,
   User,
-  Video,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -31,6 +30,7 @@ interface DashboardResponse {
     custodyActive: number;
     custodyReady: number;
     openReports: number;
+    inProgressReports?: number;
   };
   custodyRecent: Array<{
     id: number;
@@ -54,13 +54,6 @@ interface DashboardResponse {
     photoLabel: string;
     status: string;
     createdAt: string;
-  }>;
-  cameras: Array<{
-    id: number;
-    camCode: string;
-    name: string;
-    location: string;
-    status: string;
   }>;
 }
 
@@ -116,19 +109,6 @@ export default function DashboardPage() {
       href: "/penitipan",
       icon: Umbrella,
     })) ?? []),
-    ...(data?.cameras.slice(0, 1).map((cam) => ({
-      code: cam.camCode,
-      badge: "Online Live",
-      tone: "emerald" as const,
-      title: `${cam.camCode} · ${cam.name}`,
-      owner: "Operator CCTV Posko",
-      contact: "Simulasi Live Stream 1080P",
-      location: cam.location,
-      photoLabel: "Feed_CAM01_Live.jpg",
-      time: "15.06 WIB",
-      href: "/cctv",
-      icon: Video,
-    })) ?? []),
   ];
 
   return (
@@ -156,7 +136,7 @@ export default function DashboardPage() {
         <MetricCard
           label="Laporan barang"
           value={String(data?.metrics.openReports ?? 3).padStart(2, "0")}
-          sublabel="1 proses tindak lanjut"
+          sublabel={`${data?.metrics.inProgressReports ?? 0} proses tindak lanjut`}
           accentColor="bg-rose-500"
         />
       </div>
@@ -243,8 +223,8 @@ export default function DashboardPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-sky-500/40 text-sky-700 dark:text-sky-400 hover:bg-sky-500/10"
                         >
-                          {c.code.startsWith("CAM") ? <Video className="w-3 h-3" /> : <Pencil className="w-3 h-3" />}
-                          <span>{c.code.startsWith("CAM") ? "Pantau" : "Edit"}</span>
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
                         </Link>
                         <button
                           onClick={(e) => {
@@ -317,15 +297,12 @@ export default function DashboardPage() {
       {/* Akses Cepat */}
       <div className="sentinel-card rounded-2xl p-4 sm:p-5 space-y-3">
         <h2 className="text-sm font-bold">Akses cepat</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link href="/penitipan" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-500 text-white hover:opacity-95">
             <Plus className="w-4 h-4" /> Catat penitipan
           </Link>
           <Link href="/laporan" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50">
             <FileText className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Buat laporan
-          </Link>
-          <Link href="/cctv" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50">
-            <Video className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Pantau CCTV
           </Link>
           <Link href="/mutasi" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50">
             <ClipboardList className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Buku Mutasi Shift

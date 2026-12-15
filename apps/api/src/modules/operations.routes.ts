@@ -1,27 +1,21 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@sentinel/database';
-import { AuthenticatedRequest, requireAuth } from '../common/auth';
-
-export const cctvRouter = Router();
-cctvRouter.use(requireAuth);
-
-cctvRouter.get('/', async (_req, res) => {
-  try {
-    const cameras = await prisma.cctvCamera.findMany({ orderBy: { camCode: 'asc' } });
-    res.json({ cameras });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Gagal memuat kamera CCTV.' });
-  }
-});
+import { AuthenticatedRequest, parsePositiveIntId, requireAuth, requireRole } from '../common/auth';
 
 export const mutasiRouter = Router();
 mutasiRouter.use(requireAuth);
 
 mutasiRouter.get('/', async (_req, res) => {
   try {
-    const logs = await prisma.mutationLog.findMany({ orderBy: { loggedAt: 'desc' } });
+    const rows = await prisma.mutationLog.findMany({
+      include: { officer: { select: { id: true, fullName: true } } },
+      orderBy: { loggedAt: 'desc' },
+    });
+    const logs = rows.map(({ officer, ...rest }) => ({
+      ...rest,
+      officerName: officer?.fullName ?? 'Petugas',
+    }));
     res.json({ logs });
   } catch (err) {
     console.error(err);
@@ -43,10 +37,12 @@ mutasiRouter.post('/', async (req: AuthenticatedRequest, res) => {
         badgeLabel: badgeLabel || 'Disahkan',
         activityTitle,
         notes: notes || null,
-        officerName: req.user?.fullName || 'Budi Santoso',
+        officerId: req.user?.id ?? null,
       },
+      include: { officer: { select: { id: true, fullName: true } } },
     });
-    res.status(201).json(created);
+    const { officer, ...rest } = created;
+    res.status(201).json({ ...rest, officerName: officer?.fullName ?? 'Petugas' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Gagal mencatat mutasi.' });
@@ -66,7 +62,7 @@ petugasRouter.get('/', async (_req, res) => {
   }
 });
 
-petugasRouter.post('/', async (req, res) => {
+petugasRouter.post('/', requireRole('KOMANDAN'), async (req, res) => {
   try {
     const { employeeCode, fullName, email, password, phone, role, squadName, postName, status } = req.body;
     if (!employeeCode || !fullName || !email) {
@@ -96,10 +92,15 @@ petugasRouter.post('/', async (req, res) => {
   }
 });
 
-petugasRouter.patch('/:id', async (req, res) => {
+petugasRouter.patch('/:id', requireRole('KOMANDAN'), async (req, res) => {
   try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID petugas tidak valid.' });
+      return;
+    }
     const updated = await prisma.officer.update({
-      where: { id: Number(req.params.id) },
+      where: { id },
       data: {
         fullName: req.body.fullName,
         phone: req.body.phone,
@@ -117,9 +118,14 @@ petugasRouter.patch('/:id', async (req, res) => {
   }
 });
 
-petugasRouter.delete('/:id', async (req, res) => {
+petugasRouter.delete('/:id', requireRole('KOMANDAN'), async (req, res) => {
   try {
-    await prisma.officer.delete({ where: { id: Number(req.params.id) } });
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID petugas tidak valid.' });
+      return;
+    }
+    await prisma.officer.delete({ where: { id } });
     res.json({ deleted: true });
   } catch (err) {
     console.error(err);
@@ -140,7 +146,7 @@ settingsRouter.get('/', async (_req, res) => {
   }
 });
 
-settingsRouter.put('/', async (req: AuthenticatedRequest, res) => {
+settingsRouter.put('/', requireRole('KOMANDAN'), async (req: AuthenticatedRequest, res) => {
   try {
     const payload = { ...req.body, lastSavedBy: req.user?.fullName ?? 'Petugas' };
     const saved = await prisma.appSetting.upsert({

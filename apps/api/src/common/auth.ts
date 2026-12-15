@@ -87,3 +87,18 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
     res.status(401).json({ message: 'Token kedaluwarsa atau tidak valid.' });
   }
 }
+
+export function requireRole(...roles: string[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      res.status(403).json({ message: 'Akses ditolak. Hanya Komandan yang diizinkan.' });
+      return;
+    }
+    next();
+  };
+}
+
+export function parsePositiveIntId(raw: string | string[] | undefined): number | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}

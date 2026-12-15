@@ -1,4 +1,4 @@
--- SENTINEL — Simplified MySQL 8.0 Schema (6 Core Tables)
+-- SENTINEL — Simplified MySQL 8.0 Schema (5 Core Tables)
 DROP DATABASE IF EXISTS sentinel_db;
 CREATE DATABASE sentinel_db
   CHARACTER SET utf8mb4
@@ -13,7 +13,7 @@ CREATE TABLE officers (
   email         VARCHAR(150) NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   phone         VARCHAR(30),
-  role          ENUM('KOMANDAN', 'SATPAM', 'OPERATOR_CCTV') DEFAULT 'SATPAM',
+  role          ENUM('KOMANDAN', 'SATPAM') DEFAULT 'SATPAM',
   squad_name    VARCHAR(60) DEFAULT 'Shift Pagi (07:00–15:00)',
   post_name     VARCHAR(100) DEFAULT 'Pos Gerbang Utama',
   status        ENUM('AKTIF', 'CUTI') DEFAULT 'AKTIF',
@@ -32,12 +32,12 @@ CREATE TABLE custody_items (
   condition_note  TEXT,
   photo_label     VARCHAR(100) DEFAULT 'Foto_Barang.jpg',
   status          ENUM('DITITIPKAN', 'SIAP_DIAMBIL', 'SUDAH_DIAMBIL') DEFAULT 'DITITIPKAN',
-  post_name       VARCHAR(100) DEFAULT 'Pos Gerbang Utama',
-  officer_name    VARCHAR(100) DEFAULT 'Rizky Pratama',
+  officer_id      INT NULL,
   signature_url   TEXT,
   picked_up_at    DATETIME(3) NULL,
   created_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
-  updated_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+  updated_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_custody_officer FOREIGN KEY (officer_id) REFERENCES officers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE item_reports (
@@ -60,24 +60,15 @@ CREATE TABLE item_reports (
   updated_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB;
 
-CREATE TABLE cctv_cameras (
-  id              INT AUTO_INCREMENT PRIMARY KEY,
-  cam_code        VARCHAR(20) NOT NULL UNIQUE,
-  name            VARCHAR(120) NOT NULL,
-  location        VARCHAR(160) NOT NULL,
-  bitrate         VARCHAR(30) DEFAULT '4096 kbps',
-  telemetry_label VARCHAR(120) DEFAULT 'KONDISI AMAN: TIDAK ADA ANOMALI',
-  status          ENUM('ONLINE', 'OFFLINE') DEFAULT 'ONLINE'
-) ENGINE=InnoDB;
-
 CREATE TABLE mutation_logs (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   shift_name     VARCHAR(50) NOT NULL,
   badge_label    VARCHAR(40) DEFAULT 'Tercatat',
   activity_title VARCHAR(160) NOT NULL,
   notes          TEXT,
-  officer_name   VARCHAR(100) DEFAULT 'Budi Santoso',
-  logged_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3)
+  officer_id     INT NULL,
+  logged_at      DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_mutation_officer FOREIGN KEY (officer_id) REFERENCES officers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE app_settings (

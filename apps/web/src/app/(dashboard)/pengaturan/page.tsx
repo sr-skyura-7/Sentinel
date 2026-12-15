@@ -11,8 +11,6 @@ interface SettingsPayload {
   activePostsLabel: string;
   ticketFormat: string;
   autoArchiveOver7Days: boolean;
-  cctvModeLabel: string;
-  autoDetectOfflineCamera: boolean;
   shiftHours: string;
   autoMatchNotifyThreshold: boolean;
   lastSavedBy?: string;
@@ -20,11 +18,9 @@ interface SettingsPayload {
 
 const DEFAULT_SETTINGS: SettingsPayload = {
   institutionName: "UIN Prof. K.H. Saifuddin Zuhri Purwokerto",
-  activePostsLabel: "Pos Gerbang Utama · Pos Gerbang Barat · Pos Rektorat",
+  activePostsLabel: "Pos Utama UIN SAIZU",
   ticketFormat: "TKT-YYYY-XXX | BAST-YYYY-XXX",
   autoArchiveOver7Days: true,
-  cctvModeLabel: "Simulasi Live 1080P (Siap Integrasi RTSP)",
-  autoDetectOfflineCamera: true,
   shiftHours: "Pagi (07–15) · Siang (15–23) · Malam (23–07)",
   autoMatchNotifyThreshold: true,
 };
@@ -116,24 +112,14 @@ export default function PengaturanPage() {
 
         <div className="sentinel-card rounded-2xl p-5 space-y-4">
           <div>
-            <h2 className="text-base font-bold">Operasional Shift & CCTV Simulasi</h2>
-            <p className="text-xs text-[var(--text-secondary)]">Konfigurasi pembagian jam shift dan mode pemantauan</p>
+            <h2 className="text-base font-bold">Operasional Shift & Notifikasi</h2>
+            <p className="text-xs text-[var(--text-secondary)]">Konfigurasi pembagian jam shift dan notifikasi sistem</p>
           </div>
           <div className="space-y-3">
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">Pembagian Jam 3 Shift</label>
               <input value={settings.shiftHours} onChange={(e) => setSettings({ ...settings, shiftHours: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-xs font-medium" />
             </div>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Mode Stream CCTV</label>
-              <input value={settings.cctvModeLabel} onChange={(e) => setSettings({ ...settings, cctvModeLabel: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-xs font-medium" />
-            </div>
-            <ToggleRow
-              title="Deteksi Kamera Offline Otomatis"
-              description="Tampilkan peringatan jika kamera berstatus OFFLINE"
-              checked={settings.autoDetectOfflineCamera}
-              onChange={(v) => setSettings({ ...settings, autoDetectOfflineCamera: v })}
-            />
             <ToggleRow
               title="Notifikasi Auto-Match Barang"
               description="Saran kecocokan otomatis antara laporan hilang dan temuan"

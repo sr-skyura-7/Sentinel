@@ -5,24 +5,13 @@ export const publicRouter = Router();
 
 publicRouter.get('/summary', async (_req, res) => {
   try {
-    const [activeCustody, foundShowcase, onlineCameras] = await Promise.all([
-      prisma.custodyItem.count({ where: { status: { in: ['DITITIPKAN', 'SIAP_DIAMBIL'] } } }),
-      prisma.itemReport.findMany({
-        where: { type: 'TEMUAN', status: { in: ['DITEMUKAN', 'DIPROSES'] } },
-        orderBy: { createdAt: 'desc' },
-        take: 6,
-      }),
-      prisma.cctvCamera.count({ where: { status: 'ONLINE' } }),
-    ]);
-
-    res.json({
-      posts: [
-        { code: 'POS-HQ', name: 'Pos Gerbang Utama', location: 'Pintu Masuk Utama', availableSlots: Math.max(0, 48 - activeCustody) },
-        { code: 'POS-BARAT', name: 'Pos Gerbang Barat', location: 'Area Fakultas Barat', availableSlots: 42 },
-      ],
-      foundShowcase,
-      onlineCameras,
+    const foundShowcase = await prisma.itemReport.findMany({
+      where: { type: 'TEMUAN', status: { in: ['DITEMUKAN', 'DIPROSES'] } },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
     });
+
+    res.json({ foundShowcase });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Gagal memuat portal mahasiswa.' });
@@ -62,8 +51,8 @@ publicRouter.post('/report', async (req, res) => {
       return;
     }
 
-    const count = await prisma.itemReport.count();
-    const reportCode = `LAP-${String(count + 20).padStart(3, '0')}`;
+    const last = await prisma.itemReport.findFirst({ orderBy: { id: 'desc' }, select: { id: true } });
+    const reportCode = `LAP-${String((last?.id ?? 0) + 20).padStart(3, '0')}`;
     const created = await prisma.itemReport.create({
       data: {
         reportCode,

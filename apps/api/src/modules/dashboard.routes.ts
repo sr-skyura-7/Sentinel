@@ -7,16 +7,16 @@ dashboardRouter.use(requireAuth);
 
 dashboardRouter.get('/summary', async (_req, res) => {
   try {
-    const [activeOfficers, custodyTotal, custodyActive, custodyReady, openReports, custodyRecent, reportsRecent, cameras] =
+    const [activeOfficers, custodyTotal, custodyActive, custodyReady, openReports, inProgressReports, custodyRecent, reportsRecent] =
       await Promise.all([
         prisma.officer.count({ where: { status: 'AKTIF' } }),
         prisma.custodyItem.count(),
         prisma.custodyItem.count({ where: { status: { in: ['DITITIPKAN', 'SIAP_DIAMBIL'] } } }),
         prisma.custodyItem.count({ where: { status: 'SIAP_DIAMBIL' } }),
         prisma.itemReport.count({ where: { status: { in: ['MENUNGGU', 'DITEMUKAN', 'DIPROSES'] } } }),
+        prisma.itemReport.count({ where: { status: 'DIPROSES' } }),
         prisma.custodyItem.findMany({ orderBy: { createdAt: 'desc' }, take: 2 }),
         prisma.itemReport.findMany({ orderBy: { createdAt: 'desc' }, take: 1 }),
-        prisma.cctvCamera.findMany({ orderBy: { camCode: 'asc' }, take: 1 }),
       ]);
 
     res.json({
@@ -26,10 +26,10 @@ dashboardRouter.get('/summary', async (_req, res) => {
         custodyActive,
         custodyReady,
         openReports,
+        inProgressReports,
       },
       custodyRecent,
       reportsRecent,
-      cameras,
     });
   } catch (err) {
     console.error(err);

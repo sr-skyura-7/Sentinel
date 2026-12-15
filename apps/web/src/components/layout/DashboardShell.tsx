@@ -12,7 +12,7 @@ import {
 import { apiFetch, clearAuthSession, getStoredUser, getToken, setAuthSession } from "@/lib/api";
 import { useTheme } from "@/components/ThemeProvider";
 
-type NavIconName = "dashboard" | "penitipan" | "laporan" | "cctv" | "mutasi" | "petugas" | "pengaturan" | "home";
+type NavIconName = "dashboard" | "penitipan" | "laporan" | "mutasi" | "petugas" | "pengaturan" | "home";
 
 function SidebarIcon({ name, active, className = "w-4 h-4" }: { name: NavIconName; active: boolean; className?: string }) {
   const baseProps = {
@@ -62,13 +62,6 @@ function SidebarIcon({ name, active, className = "w-4 h-4" }: { name: NavIconNam
             <path d="M10 9H8" />
             <path d="M16 13H8" />
             <path d="M16 17H8" />
-          </svg>
-        );
-      case "cctv":
-        return (
-          <svg {...baseProps} {...outline}>
-            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-            <rect x="2" y="6" width="14" height="12" rx="2" />
           </svg>
         );
       case "mutasi":
@@ -139,15 +132,6 @@ function SidebarIcon({ name, active, className = "w-4 h-4" }: { name: NavIconNam
           />
         </svg>
       );
-    case "cctv":
-      return (
-        <svg {...baseProps} fill="currentColor">
-          {/* Camera body */}
-          <rect x="2" y="6" width="13.2" height="12" rx="2.5" />
-          {/* Separated lens */}
-          <path d="M16.8 10.4 21.1 7.5a.8.8 0 0 1 1.25.66v7.68a.8.8 0 0 1-1.25.66l-4.3-2.9v-3.2Z" />
-        </svg>
-      );
     case "mutasi":
       return (
         <svg {...baseProps} fill="currentColor">
@@ -185,7 +169,6 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel?: string; icon
   { href: "/dashboard", label: "Dashboard", mobileLabel: "Beranda", icon: "dashboard", mobileIcon: "home" },
   { href: "/penitipan", label: "Penitipan", mobileLabel: "Titipan", icon: "penitipan", mobileIcon: "penitipan" },
   { href: "/laporan", label: "Laporan Barang", mobileLabel: "Laporan", icon: "laporan", mobileIcon: "laporan" },
-  { href: "/cctv", label: "CCTV", mobileLabel: "CCTV", icon: "cctv", mobileIcon: "cctv" },
   { href: "/mutasi", label: "Buku Mutasi", mobileLabel: "Mutasi", icon: "mutasi", mobileIcon: "mutasi" },
   { href: "/petugas", label: "Petugas & Shift", icon: "petugas" },
   { href: "/pengaturan", label: "Pengaturan", icon: "pengaturan" },
@@ -193,7 +176,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; mobileLabel?: string; icon
 
 export function DashboardShell({
   title,
-  subtitle = "UIN SAIZU Purwokerto · Rabu, 19 November 2026",
+  subtitle = `UIN SAIZU Purwokerto · ${new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`,
   headerRight,
   children,
 }: {

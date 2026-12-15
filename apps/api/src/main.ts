@@ -9,7 +9,7 @@ import { publicRouter } from './modules/public.routes';
 import { dashboardRouter } from './modules/dashboard.routes';
 import { penitipanRouter } from './modules/penitipan.routes';
 import { laporanRouter } from './modules/laporan.routes';
-import { cctvRouter, mutasiRouter, petugasRouter, settingsRouter } from './modules/operations.routes';
+import { mutasiRouter, petugasRouter, settingsRouter } from './modules/operations.routes';
 
 const app = express();
 const port = Number(process.env.API_PORT || 4000);
@@ -37,10 +37,13 @@ app.use('/api/public', publicRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/penitipan', penitipanRouter);
 app.use('/api/laporan', laporanRouter);
-app.use('/api/cctv', cctvRouter);
 app.use('/api/mutasi', mutasiRouter);
 app.use('/api/petugas', petugasRouter);
 app.use('/api/settings', settingsRouter);
+
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(400).json({ message: err.message || 'Permintaan tidak valid.' });
+});
 
 app.listen(port, () => {
   console.log(`SENTINEL API running on http://localhost:${port}`);

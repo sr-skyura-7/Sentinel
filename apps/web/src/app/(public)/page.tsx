@@ -15,7 +15,6 @@ import {
   Search,
   Shield,
   Sun,
-  Video,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -26,53 +25,46 @@ export default function LandingPage() {
     <div className="min-h-screen sentinel-page-bg text-[var(--text-primary)]">
       {/* Top Navigation */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/90 backdrop-blur-md">
-        <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 h-20 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={toggleTheme}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-            >
-              {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" /> : <Moon className="w-3.5 h-3.5 text-blue-600" />}
-              <span className="hidden sm:inline">{theme === "dark" ? "Mode Terang" : "Mode Gelap"}</span>
-            </button>
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-sm">
-                <Shield className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-sm font-bold tracking-wide leading-none">SENTINEL</p>
-                <p className="text-[10px] font-semibold text-sky-700 dark:text-sky-400 tracking-wider mt-0.5">
-                  KOMANDO PENGAMANAN UIN SAIZU
-                </p>
-              </div>
-            </Link>
-          </div>
+        <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-sm">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold tracking-wide leading-none">SENTINEL</p>
+              <p className="text-[10px] font-semibold text-sky-700 dark:text-sky-400 tracking-wider mt-0.5">
+                UIN SAIZU PURWOKERTO
+              </p>
+            </div>
+          </Link>
 
-          <nav className="hidden lg:flex items-center gap-8 text-xs font-medium text-[var(--text-secondary)]">
-            <a href="#beranda" className="text-sky-700 dark:text-sky-400 font-semibold">Beranda</a>
-            <a href="#layanan" className="hover:text-[var(--text-primary)]">Penitipan Barang</a>
-            <a href="#alur" className="hover:text-[var(--text-primary)]">Alur Layanan</a>
-            <a href="#pos" className="hover:text-[var(--text-primary)]">Pos Pengamanan</a>
+          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[var(--text-secondary)]">
+            <a href="#layanan" className="hover:text-[var(--text-primary)]">Layanan</a>
+            <a href="#alur" className="hover:text-[var(--text-primary)]">Alur</a>
+            <a href="#pos" className="hover:text-[var(--text-primary)]">Pos Utama</a>
           </nav>
 
           <div className="flex items-center gap-2">
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              NORMAL 24/7
-            </span>
+            <button
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+              className="p-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4 text-sky-700 dark:text-sky-400" /> : <Moon className="w-4 h-4 text-blue-600" />}
+            </button>
+            <Link
+              href="/portal-mahasiswa"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Mahasiswa</span>
+            </Link>
             <Link
               href="/login"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors"
             >
-              <span>Masuk Portal Petugas</span>
+              <span>Masuk Petugas</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link
-              href="/portal-mahasiswa"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Portal Mahasiswa</span>
             </Link>
           </div>
         </div>
@@ -93,8 +85,8 @@ export default function LandingPage() {
           </h1>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
             Portal resmi UIN Prof. K.H. Saifuddin Zuhri Purwokerto untuk pencatatan penitipan barang
-            mahasiswa, verifikasi laporan barang hilang & temu, serta integrasi pemantauan 16 kamera
-            CCTV secara terkoordinasi di seluruh pos pengamanan.
+            mahasiswa, verifikasi laporan barang hilang & temu, serta pencatatan buku mutasi jaga
+            secara terkoordinasi di Pos Utama.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -130,14 +122,14 @@ export default function LandingPage() {
                 LIVE TELEMETRY COMMAND HUB
               </span>
               <span className="px-2.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                POS GERBANG UTAMA (HQ)
+                POS UTAMA
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold">08 Pos</span>
+                  <span className="text-lg font-bold">Pos Utama</span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold">Aktif</span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1">Patroli Siaga</p>
@@ -145,51 +137,57 @@ export default function LandingPage() {
               <div className="rounded-xl p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between">
                   <span className="text-lg font-bold">100%</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold">48 Slot</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold">Terdata</span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-1">Dokumentasi Barang</p>
               </div>
               <div className="rounded-xl p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold">16 Ch</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-400 font-semibold">1080p</span>
+                  <span className="text-lg font-bold">3 Shift</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-700 dark:text-violet-400 font-semibold">24 Jam</span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)] mt-1">CCTV Telemetry</p>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-1">Mutasi Jaga</p>
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="rounded-xl p-4 bg-[#0A1120] border border-slate-800 text-slate-100 space-y-3">
+              <div className="rounded-xl p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between text-[10px] font-semibold">
-                  <span className="text-rose-400">● LIVE 1080P</span>
-                  <span className="text-slate-400">60 FPS</span>
-                </div>
-                <div className="aspect-video min-h-[140px] w-full rounded-lg border border-dashed border-slate-700 flex items-center justify-center text-xs text-sky-400 font-mono">
-                  [ + ] TARGET LOCK: AMAN
+                  <span className="text-emerald-700 dark:text-emerald-400">● SIAGA 24/7</span>
+                  <span className="text-[var(--text-secondary)]">MARKAS KOMANDO</span>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold">CAM-01 · Pos Gerbang Utama</p>
-                  <p className="text-[11px] text-emerald-400">Gerbang Masuk: Kondusif</p>
+                  <p className="text-sm font-bold">Pos Utama</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Pusat koordinasi patroli, buku mutasi shift, dan verifikasi tamu kampus.
+                  </p>
                 </div>
+                <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-subtle)]">
+                  <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Penitipan Barang & Tiket QR</li>
+                  <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Pencatatan Buku Mutasi 3 Shift</li>
+                </ul>
               </div>
-              <div className="rounded-xl p-4 bg-[#0A1120] border border-slate-800 text-slate-100 space-y-3">
+              <div className="rounded-xl p-4 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
                 <div className="flex items-center justify-between text-[10px] font-semibold">
-                  <span className="text-rose-400">● LIVE 1080P</span>
-                  <span className="text-slate-400">60 FPS</span>
-                </div>
-                <div className="aspect-video min-h-[140px] w-full rounded-lg border border-dashed border-slate-700 flex items-center justify-center text-xs text-sky-400 font-mono">
-                  [ + ] AREA TERPANTAU
+                  <span className="text-sky-700 dark:text-sky-400">● LAYANAN AKTIF</span>
+                  <span className="text-[var(--text-secondary)]">SENTRA PENITIPAN</span>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold">CAM-04 · Area Pos Barat</p>
-                  <p className="text-[11px] text-sky-400">Zona Pos Barat: Terpantau</p>
+                  <p className="text-sm font-bold">Layanan Pos Utama</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Sentra penitipan barang mahasiswa dan penanganan laporan hilang / temuan.
+                  </p>
                 </div>
+                <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-subtle)]">
+                  <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sky-500 shrink-0" /> Penyimpanan Barang Terjaga</li>
+                  <li className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-sky-500 shrink-0" /> Berita Acara Serah Terima Resmi</li>
+                </ul>
               </div>
             </div>
 
             <div className="rounded-xl px-3.5 py-2.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2 text-xs text-[var(--text-secondary)]">
               <Radio className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0" />
-              <span>Petugas shift siap melayani penitipan barang & laporan hilang di Pos Gerbang Utama & Pos Barat.</span>
+              <span>Petugas shift siap melayani penitipan barang & laporan hilang di Pos Utama.</span>
             </div>
           </div>
         </div>
@@ -199,9 +197,9 @@ export default function LandingPage() {
       <section className="border-y border-[var(--border-subtle)] bg-[var(--bg-card)]/50">
         <div className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           {[
-            { num: "08 Pos", tag: "100% Siaga", desc: "Pos Jaga Aktif · Patroli siaga 24 jam terkoordinasi" },
-            { num: "48+ Kapasitas", tag: "Terenkripsi", desc: "Penitipan Aman · Dokumentasi foto fisik & verifikasi KTM" },
-            { num: "16 Ch CCTV", tag: "1080p 60fps", desc: "Kamera HD Terpusat · Streaming pemantauan posko utama" },
+            { num: "Pos Utama", tag: "100% Siaga", desc: "Pusat Layanan & Patroli · Siaga 24 jam terkoordinasi" },
+            { num: "Tercatat Digital", tag: "Terenkripsi", desc: "Penitipan Aman · Dokumentasi foto fisik & verifikasi KTM" },
+            { num: "3 Shift", tag: "24 Jam", desc: "Buku Mutasi Digital · Serah terima regu & catatan patroli pos" },
             { num: "< 5 Menit", tag: "Respon Cepat", desc: "Standar Layanan · Tanggap insiden & bantuan civitas" },
           ].map((m) => (
             <div key={m.num} className="space-y-1">
@@ -233,7 +231,7 @@ export default function LandingPage() {
           {[
             {
               icon: Camera,
-              badge: "RAK POS T-001 s/d T-050",
+              badge: "PENITIPAN TERDATA",
               title: "Penitipan Barang Aman di Pos",
               desc: "Layanan titip barang bawaan, helm, tas, dan laptop di pos satpam dengan kode unik tiket dan verifikasi foto fisik barang real-time.",
               points: ["Foto Bukti Fisik", "Verifikasi KTP / KTM", "Tiket QR Terenkripsi"],
@@ -246,11 +244,11 @@ export default function LandingPage() {
               points: ["Pencatatan Cepat", "Validasi Kepemilikan", "Berita Acara Sah"],
             },
             {
-              icon: Video,
-              badge: "16 CHANNEL ONLINE LIVE",
-              title: "Integrasi CCTV Live Kampus",
-              desc: "Pengawasan visual terpusat di area gerbang utama, pos barat, rektorat, dan parkiran. Menghubungkan pantauan langsung dengan pos komando.",
-              points: ["Kamera Live 1080p Telemetry", "Respon Patroli Cepat", "Deteksi Terpadu"],
+              icon: Shield,
+              badge: "BUKU MUTASI DIGITAL",
+              title: "Buku Mutasi & Patroli Regu",
+              desc: "Pencatatan serah terima shift pagi, siang, dan malam serta log patroli area kampus secara terstruktur dan teraudit.",
+              points: ["Serah Terima Shift", "Log Patroli Kampus", "Riwayat Tersimpan"],
             },
           ].map((s) => (
             <div key={s.title} className="sentinel-card sentinel-card-interactive rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6">
@@ -288,9 +286,9 @@ export default function LandingPage() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { step: "01", tag: "Pos Utama / Barat", title: "Datangi Pos Jaga", desc: "Mahasiswa atau tamu mendatangi pos jaga terdekat dengan membawa barang bawaan dan kartu identitas sah (KTM / KTP).", foot: "Bawa KTM / KTP Asli" },
+            { step: "01", tag: "Pos Utama", title: "Datangi Pos Jaga", desc: "Mahasiswa atau tamu mendatangi Pos Utama dengan membawa barang bawaan dan kartu identitas sah (KTM / KTP).", foot: "Bawa KTM / KTP Asli" },
             { step: "02", tag: "Validasi Digital", title: "Verifikasi & Foto Fisik", desc: "Petugas pos memverifikasi identitas pengguna dan memotret fisik barang secara langsung untuk arsip visual sistem keamanan.", foot: "Bukti Foto Real-time" },
-            { step: "03", tag: "Enkripsi Kode Unik", title: "Terbitkan Kode Tiket", desc: "Sistem menerbitkan nomor rak pos dan kode unik pengaman. Barang ditempatkan di rak penyimpanan pos yang terpantau CCTV.", foot: "Tiket QR Otomatis" },
+            { step: "03", tag: "Enkripsi Kode Unik", title: "Terbitkan Kode Tiket", desc: "Sistem menerbitkan kode tiket dan kode unik pengaman. Barang ditempatkan di area penyimpanan pos yang aman dan terjaga.", foot: "Tiket QR Otomatis" },
             { step: "04", tag: "Pencocokan Identitas", title: "Pengambilan & Serah Terima", desc: "Tunjukkan kode verifikasi dan identitas saat pengambilan. Petugas mencocokkan data dan menyelesaikan berita acara.", foot: "Berita Acara Resmi Sah" },
           ].map((item) => (
             <div key={item.step} className="sentinel-card sentinel-card-interactive rounded-2xl p-6 space-y-4">
@@ -310,21 +308,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Sebaran Pos Jaga */}
+      {/* Pos Pengamanan */}
       <section id="pos" className="w-full px-6 sm:px-10 lg:px-16 xl:px-20 pb-20 lg:pb-28 space-y-12">
         <div className="space-y-10">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold">Sebaran Pos Jaga & Sentra Layanan Keamanan</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold">Pos Utama & Sentra Layanan Keamanan</h2>
             <p className="text-sm text-[var(--text-secondary)] mt-2">
-              8 titik pos strategis terhubung jaringan komunikasi & telemetry CCTV kampus UIN SAIZU
+              Pusat layanan keamanan dan pengawasan terpadu kampus UIN SAIZU di Pos Utama
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
           {[
-            { name: "Pos Gerbang Utama (HQ)", status: "SIAGA 24/7", desc: "Markas komando induk pengamanan, monitoring 16 channel CCTV, dan posko patroli utama.", meta: "4 Kamera · 6 Petugas Shift" },
-            { name: "Pos Barat & Penitipan", status: "AKTIF 24 JAM", desc: "Pusat penitipan 48 slot penitipan barang mahasiswa, area pos penjagaan gedung fakultas.", meta: "Rak Pos T-001 s/d T-050 · 4 Petugas" },
-            { name: "Pos Gedung Rektorat", status: "SIAGA 24/7", desc: "Pengamanan ring pimpinan kampus, registrasi tamu kedinasan, dan area lobi rektorat.", meta: "5 Kamera · 3 Petugas Shift" },
-            { name: "Pos Parkir Terpadu Timur", status: "KONTROL STNK", desc: "Pemeriksaan STNK kendaraan bermotor mahasiswa dan dosen, pemantauan CCTV pintu timur.", meta: "3 Kamera · Pintu Masuk / Keluar" },
+            { name: "Pos Utama · Komando & Patroli", status: "SIAGA 24/7", desc: "Markas komando pengamanan, pusat koordinasi shift, pencatatan buku mutasi, dan patroli kampus.", meta: "Pos Utama · Siaga 24 Jam" },
+            { name: "Pos Utama · Penitipan & Laporan", status: "AKTIF 24 JAM", desc: "Pusat layanan penitipan barang mahasiswa serta penanganan laporan barang hilang dan temuan.", meta: "Pos Utama · Terdata Digital" },
           ].map((pos) => (
             <div key={pos.name} className="sentinel-card sentinel-card-interactive rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -349,7 +345,7 @@ export default function LandingPage() {
             </span>
             <h3 className="text-xl font-bold">Butuh Bantuan Keamanan atau Kehilangan Barang?</h3>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              Petugas satpam kami siaga 24 jam penuh di seluruh pos kampus UIN SAIZU.
+              Petugas satpam kami siaga 24 jam penuh di Pos Utama kampus UIN SAIZU.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -387,9 +383,9 @@ export default function LandingPage() {
             <div className="space-y-2.5">
               <p className="font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">LAYANAN SISTEM</p>
               <ul className="space-y-2 text-[var(--text-secondary)]">
-                <li>• Penitipan Barang Mahasiswa (T-001 - T-050)</li>
+                <li>• Penitipan Barang Mahasiswa</li>
                 <li>• Pencatatan Laporan Barang Hilang / Temuan</li>
-                <li>• Integrasi Monitoring CCTV 16 Channel</li>
+                <li>• Buku Mutasi Shift & Patroli Pos</li>
                 <li>• Verifikasi SOP Serah Terima Barang</li>
               </ul>
             </div>
@@ -397,10 +393,9 @@ export default function LandingPage() {
             <div className="space-y-2.5">
               <p className="font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">POS PENGAMANAN</p>
               <ul className="space-y-2 text-[var(--text-secondary)]">
-                <li>Pos Gerbang Utama (Command HQ)</li>
-                <li>Pos Barat & Penitipan Mahasiswa</li>
-                <li>Pos Gedung Rektorat & Administrasi</li>
-                <li>Pos Parkir Terpadu Timur</li>
+                <li>Pos Utama UIN SAIZU Purwokerto</li>
+                <li>Layanan Penitipan & Laporan Barang</li>
+                <li>Siaga 24 Jam · 3 Shift Jaga</li>
               </ul>
             </div>
 
@@ -409,7 +404,7 @@ export default function LandingPage() {
               <ul className="space-y-2 text-[var(--text-secondary)]">
                 <li>Hotline Satpam: (0281) 635624</li>
                 <li>Jl. A. Yani No. 40A, Purwokerto</li>
-                <li>Email: keamanan@uinsaizu.ac.id</li>
+                <li>Email: info@uinsaizu.ac.id</li>
                 <li>Bantuan Cepat Posko: Pintu Masuk Utama</li>
               </ul>
             </div>

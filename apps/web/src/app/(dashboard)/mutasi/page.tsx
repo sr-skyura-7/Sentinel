@@ -76,7 +76,7 @@ export default function MutasiPage() {
       <div className="sentinel-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border-sky-500/30">
         <div className="space-y-1">
           <p className="text-[11px] font-bold text-sky-700 dark:text-sky-400">● SHIFT AKTIF: SHIFT PAGI (07:00 – 15:00 WIB)</p>
-          <p className="text-sm font-semibold">Penanggung Jawab: Budi Santoso · 4 Personel Hadir · Pos Gerbang Utama & Barat Kondusif</p>
+          <p className="text-sm font-semibold">Pos Utama UIN SAIZU · Situasi Terpantau Kondusif</p>
         </div>
         <button onClick={() => setShiftModal(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">
           <Pencil className="w-3.5 h-3.5" /> Catat Serah Terima Shift

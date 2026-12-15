@@ -81,7 +81,7 @@ export default function LoginPage() {
             <p className="text-xs text-slate-300">
               Sistem Keamanan dan Pelayanan Satpam v2.4
               <br />
-              Penitipan Barang · Laporan Barang · CCTV
+              Penitipan Barang · Laporan Barang · Buku Mutasi
             </p>
           </div>
         </div>

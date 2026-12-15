@@ -13,7 +13,7 @@ interface Officer {
   fullName: string;
   email: string;
   phone: string | null;
-  role: "KOMANDAN" | "SATPAM" | "OPERATOR_CCTV";
+  role: "KOMANDAN" | "SATPAM";
   squadName: string;
   postName: string;
   status: "AKTIF" | "CUTI";
@@ -22,7 +22,6 @@ interface Officer {
 const ROLE_LABEL: Record<string, string> = {
   KOMANDAN: "Komandan Satpam",
   SATPAM: "Petugas Jaga",
-  OPERATOR_CCTV: "Operator CCTV",
 };
 
 const SHIFT_OPTIONS = [
@@ -132,7 +131,6 @@ export default function PetugasPage() {
             { key: "ALL", label: `Semua (${officers.length})` },
             { key: "KOMANDAN", label: "Komandan Satpam" },
             { key: "SATPAM", label: "Petugas Jaga" },
-            { key: "OPERATOR_CCTV", label: "Operator CCTV" },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -243,7 +241,6 @@ export default function PetugasPage() {
               <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
                 <option value="KOMANDAN">Komandan Satpam</option>
                 <option value="SATPAM">Petugas Jaga</option>
-                <option value="OPERATOR_CCTV">Operator CCTV</option>
               </select>
             </div>
             <div>

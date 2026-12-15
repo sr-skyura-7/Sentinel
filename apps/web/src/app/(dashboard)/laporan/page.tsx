@@ -17,7 +17,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getUploadUrl } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { MetricCard, Modal, StatusBadge } from "@/components/ui/Primitives";
 import { SignaturePad } from "@/components/shared/SignaturePad";
@@ -59,6 +59,7 @@ export default function LaporanPage() {
   const [bastItem, setBastItem] = useState<ReportItem | null>(null);
   const [bastForm, setBastForm] = useState({ recipientName: "", recipientIdNo: "" });
   const [signatureData, setSignatureData] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   const [form, setForm] = useState({
     type: "TEMUAN",
@@ -89,6 +90,7 @@ export default function LaporanPage() {
 
   const openCreate = () => {
     setForm({ type: "TEMUAN", reporterName: "", phone: "", category: "Kunci Kendaraan", itemName: "", locationNote: "", description: "", status: "DITEMUKAN" });
+    setPhotoFile(null);
     setFormModal({ open: true, editing: null });
   };
 
@@ -103,17 +105,22 @@ export default function LaporanPage() {
       description: item.description ?? "",
       status: item.status,
     });
+    setPhotoFile(null);
     setFormModal({ open: true, editing: item });
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+      if (photoFile) fd.append("photo", photoFile);
+
       if (formModal.editing) {
-        await apiFetch(`/laporan/${formModal.editing.id}`, { method: "PATCH", body: JSON.stringify(form) });
+        await apiFetch(`/laporan/${formModal.editing.id}`, { method: "PATCH", body: fd });
         toast(`Laporan ${formModal.editing.reportCode} diperbarui`);
       } else {
-        const created = await apiFetch<ReportItem>("/laporan", { method: "POST", body: JSON.stringify(form) });
+        const created = await apiFetch<ReportItem>("/laporan", { method: "POST", body: fd });
         toast(`Laporan ${created.reportCode} berhasil dibuat`);
       }
       setFormModal({ open: false, editing: null });
@@ -217,17 +224,26 @@ export default function LaporanPage() {
               onClick={() => setDetailItem(item)}
               className="sentinel-card sentinel-card-interactive cursor-pointer rounded-2xl overflow-hidden flex flex-col justify-between"
             >
-              <div className="h-28 bg-[var(--bg-thumb)] border-b border-[var(--border-subtle)] p-3 flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--bg-card)] border border-[var(--border-subtle)]">{item.reportCode}</span>
+              <div className="relative h-28 bg-[var(--bg-thumb)] border-b border-[var(--border-subtle)] p-3 flex flex-col justify-between overflow-hidden">
+                {getUploadUrl(item.photoLabel) && (
+                  <img
+                    src={getUploadUrl(item.photoLabel)!}
+                    alt={item.itemName}
+                    className="absolute inset-0 w-full h-full object-cover opacity-85"
+                  />
+                )}
+                <div className="relative z-10 flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--bg-card)]/90 border border-[var(--border-subtle)]">{item.reportCode}</span>
                   <StatusBadge label={item.status} tone={TONE[item.status]} />
                 </div>
-                <div className="flex flex-col items-center gap-1">
-                  <div className="w-10 h-10 rounded-full bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-700 dark:text-sky-400">
-                    <Key className="w-5 h-5" />
+                {!getUploadUrl(item.photoLabel) && (
+                  <div className="relative z-10 flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 rounded-full bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-700 dark:text-sky-400">
+                      <Key className="w-5 h-5" />
+                    </div>
+                    <span className="text-[10px] text-[var(--text-secondary)] font-mono">{item.photoLabel}</span>
                   </div>
-                  <span className="text-[10px] text-[var(--text-secondary)] font-mono">{item.photoLabel}</span>
-                </div>
+                )}
               </div>
 
               <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
@@ -350,6 +366,17 @@ export default function LaporanPage() {
               <input required value={form.locationNote} onChange={(e) => setForm({ ...form, locationNote: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+              Foto Barang (Opsional · JPG/PNG/WEBP, maks. 5 MB)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+              className="sentinel-input w-full rounded-xl px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:text-sky-400"
+            />
+          </div>
           {formModal.editing && (
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Status</label>
@@ -372,6 +399,13 @@ export default function LaporanPage() {
       <Modal open={!!detailItem} onClose={() => setDetailItem(null)} title={`Detail Laporan · ${detailItem?.reportCode ?? ""}`} subtitle={detailItem?.itemName}>
         {detailItem && (
           <div className="space-y-4 text-xs">
+            {getUploadUrl(detailItem.photoLabel) && (
+              <img
+                src={getUploadUrl(detailItem.photoLabel)!}
+                alt={detailItem.itemName}
+                className="w-full max-h-56 object-cover rounded-xl border border-[var(--border-subtle)]"
+              />
+            )}
             <div className="rounded-xl p-4 bg-[var(--bg-elevated)] space-y-2">
               <p><span className="text-[var(--text-secondary)]">Pelapor:</span> <strong>{detailItem.reporterName}</strong></p>
               <p><span className="text-[var(--text-secondary)]">Lokasi:</span> <strong>{detailItem.locationNote}</strong></p>

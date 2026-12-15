@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
@@ -36,9 +37,9 @@ async function main() {
       email: 'rendi.saputra@uin-saizu.ac.id',
       passwordHash,
       phone: '0815-5500-0203',
-      role: 'OPERATOR_CCTV' as const,
+      role: 'SATPAM' as const,
       squadName: 'Shift Siang (15:00–23:00)',
-      postName: 'Ruang Pantau CCTV',
+      postName: 'Pos Rektorat',
       status: 'AKTIF' as const,
     },
     {
@@ -62,6 +63,10 @@ async function main() {
     });
   }
 
+  const komandan = await prisma.officer.findUnique({ where: { email: 'petugas@uin-saizu.ac.id' } });
+  const agus = await prisma.officer.findUnique({ where: { email: 'agus.setiawan@uin-saizu.ac.id' } });
+  const rendi = await prisma.officer.findUnique({ where: { email: 'rendi.saputra@uin-saizu.ac.id' } });
+
   // 2. Custody Items
   const custody = [
     {
@@ -75,8 +80,7 @@ async function main() {
       conditionNote: 'Ada goresan halus di sisi kanan, stiker UIN di kaca visor',
       photoLabel: 'Helm_NHK_T024.jpg',
       status: 'DITITIPKAN' as const,
-      postName: 'Pos Gerbang Utama',
-      officerName: 'Rizky Pratama',
+      officerId: komandan?.id ?? null,
     },
     {
       ticketCode: 'T-023',
@@ -89,8 +93,7 @@ async function main() {
       conditionNote: 'Sarung payung warna biru',
       photoLabel: 'Payung_T023.jpg',
       status: 'SIAP_DIAMBIL' as const,
-      postName: 'Pos Gerbang Barat',
-      officerName: 'Agus Setiawan',
+      officerId: agus?.id ?? null,
     },
     {
       ticketCode: 'T-022',
@@ -103,8 +106,7 @@ async function main() {
       conditionNote: 'Berkas seminar lengkap',
       photoLabel: 'Tas_Dokumen_T022.jpg',
       status: 'SUDAH_DIAMBIL' as const,
-      postName: 'Pos Gerbang Utama',
-      officerName: 'Budi Santoso',
+      officerId: komandan?.id ?? null,
     },
     {
       ticketCode: 'T-021',
@@ -117,8 +119,7 @@ async function main() {
       conditionNote: 'Warna biru navy',
       photoLabel: 'Botol_Minum_T021.jpg',
       status: 'DITITIPKAN' as const,
-      postName: 'Pos Gerbang Utama',
-      officerName: 'Budi Santoso',
+      officerId: komandan?.id ?? null,
     },
   ];
 
@@ -190,36 +191,20 @@ async function main() {
     });
   }
 
-  // 4. CCTV Cameras
-  const cameras = [
-    { camCode: 'CAM-01', name: 'Pos Gerbang Utama', location: 'Gerbang Utara', bitrate: '4096 kbps', telemetryLabel: 'DETEKSI KENDARAAN: MOBIL B-1824-SZ' },
-    { camCode: 'CAM-02', name: 'Area Parkir Barat', location: 'Parkir Barat', bitrate: '4096 kbps', telemetryLabel: 'SENSOR PARKIR: 85% TERISI (AKTIF)' },
-    { camCode: 'CAM-03', name: 'Lobi Gedung Rektorat', location: 'Lobi Utama', bitrate: '3840 kbps', telemetryLabel: 'DETEKSI PEJALAN KAKI: 3 ORANG' },
-    { camCode: 'CAM-04', name: 'Koridor Fakultas Gedung A', location: 'Gedung A Lt. 1', bitrate: '4096 kbps', telemetryLabel: 'KONDISI AMAN: TIDAK ADA ANOMALI' },
-  ];
-
-  for (const cam of cameras) {
-    await prisma.cctvCamera.upsert({
-      where: { camCode: cam.camCode },
-      update: {},
-      create: cam,
-    });
-  }
-
-  // 5. Mutation Logs
+  // 4. Mutation Logs
   const logCount = await prisma.mutationLog.count();
   if (logCount === 0) {
     await prisma.mutationLog.createMany({
       data: [
-        { shiftName: 'Shift 1 Pagi', badgeLabel: 'Disahkan', activityTitle: 'Serah Terima Regu Malam → Pagi Disahkan', notes: 'Danru Rizky Pratama menyerahkan 4 HT, 2 Bodycam, dan kunci master lengkap.', officerName: 'Budi Santoso' },
-        { shiftName: 'Patroli Gedung', badgeLabel: 'Patroli', activityTitle: 'Patroli Area Saintek & Parkir Timur Aman', notes: 'Agus Setiawan melaporkan seluruh pintu laboratorium terkunci dan situasi kondusif.', officerName: 'Agus Setiawan' },
-        { shiftName: 'Pos Gerbang Barat', badgeLabel: 'Tercatat', activityTitle: 'Penitipan & Verifikasi Tiket #T-024', notes: 'Helm Full-Face NHK Predator diterima di Rak Pos T-024.', officerName: 'Budi Santoso' },
-        { shiftName: 'Apel Pagi', badgeLabel: 'Info Shift', activityTitle: 'Apel Pergantian Regu & Cek Kamera NVR', notes: 'Kamera CCTV online, seluruh pos siaga.', officerName: 'Rendi Saputra' },
+        { shiftName: 'Shift 1 Pagi', badgeLabel: 'Disahkan', activityTitle: 'Serah Terima Regu Malam → Pagi Disahkan', notes: 'Danru Rizky Pratama menyerahkan 4 HT, 2 Bodycam, dan kunci master lengkap.', officerId: komandan?.id ?? null },
+        { shiftName: 'Patroli Gedung', badgeLabel: 'Patroli', activityTitle: 'Patroli Area Saintek & Parkir Timur Aman', notes: 'Agus Setiawan melaporkan seluruh pintu laboratorium terkunci dan situasi kondusif.', officerId: agus?.id ?? null },
+        { shiftName: 'Pos Utama', badgeLabel: 'Tercatat', activityTitle: 'Penitipan & Verifikasi Tiket #T-024', notes: 'Helm Full-Face NHK Predator diterima di Pos Utama.', officerId: komandan?.id ?? null },
+        { shiftName: 'Apel Pagi', badgeLabel: 'Info Shift', activityTitle: 'Apel Pergantian Regu & Cek Perlengkapan Pos', notes: 'Perlengkapan pos lengkap, seluruh pos siaga.', officerId: rendi?.id ?? null },
       ],
     });
   }
 
-  // 6. Settings
+  // 5. Settings
   await prisma.appSetting.upsert({
     where: { settingKey: 'general' },
     update: {},
@@ -230,8 +215,6 @@ async function main() {
         activePostsLabel: 'Pos Gerbang Utama · Pos Gerbang Barat · Pos Rektorat',
         ticketFormat: 'TKT-YYYY-XXX | BAST-YYYY-XXX',
         autoArchiveOver7Days: true,
-        cctvModeLabel: 'Simulasi Live 1080P (Siap Integrasi RTSP)',
-        autoDetectOfflineCamera: true,
         shiftHours: 'Pagi (07–15) · Siang (15–23) · Malam (23–07)',
         autoMatchNotifyThreshold: true,
         lastSavedBy: 'Budi Santoso',
@@ -239,7 +222,7 @@ async function main() {
     },
   });
 
-  console.log('Seed simplified SENTINEL database completed (6 tables).');
+  console.log('Seed simplified SENTINEL database completed (5 tables).');
 }
 
 main()

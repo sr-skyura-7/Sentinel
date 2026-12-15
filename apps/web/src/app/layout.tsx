@@ -12,7 +12,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "SENTINEL — Sistem Keamanan & Layanan Satpam UIN SAIZU",
   description:
-    "Portal Komando Keamanan, Penitipan Barang, Laporan Kehilangan, dan Pemantauan CCTV UIN Prof. K.H. Saifuddin Zuhri Purwokerto.",
+    "Portal Komando Keamanan, Penitipan Barang, dan Laporan Kehilangan UIN Prof. K.H. Saifuddin Zuhri Purwokerto.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

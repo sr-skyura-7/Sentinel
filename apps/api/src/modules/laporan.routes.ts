@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '@sentinel/database';
-import { requireAuth } from '../common/auth';
+import { parsePositiveIntId, requireAuth } from '../common/auth';
+import { uploadPhoto } from '../common/upload';
 
 export const laporanRouter = Router();
 laporanRouter.use(requireAuth);
@@ -50,7 +51,7 @@ laporanRouter.get('/', async (req, res) => {
   }
 });
 
-laporanRouter.post('/', async (req, res) => {
+laporanRouter.post('/', uploadPhoto.single('photo'), async (req, res) => {
   try {
     const { type, reporterName, phone, category, itemName, locationNote, description, status } = req.body;
     if (!reporterName || !itemName || !locationNote) {
@@ -58,8 +59,8 @@ laporanRouter.post('/', async (req, res) => {
       return;
     }
 
-    const count = await prisma.itemReport.count();
-    const reportCode = `LAP-${String(count + 20).padStart(3, '0')}`;
+    const last = await prisma.itemReport.findFirst({ orderBy: { id: 'desc' }, select: { id: true } });
+    const reportCode = `LAP-${String((last?.id ?? 0) + 20).padStart(3, '0')}`;
     const created = await prisma.itemReport.create({
       data: {
         reportCode,
@@ -70,7 +71,7 @@ laporanRouter.post('/', async (req, res) => {
         itemName,
         locationNote,
         description: description || null,
-        photoLabel: `${itemName.split(' ')[0]}_${reportCode}.jpg`,
+        photoLabel: req.file?.filename || `${itemName.split(' ')[0]}_${reportCode}.jpg`,
         status: status || (type === 'HILANG' ? 'MENUNGGU' : 'DITEMUKAN'),
       },
     });
@@ -81,10 +82,15 @@ laporanRouter.post('/', async (req, res) => {
   }
 });
 
-laporanRouter.patch('/:id', async (req, res) => {
+laporanRouter.patch('/:id', uploadPhoto.single('photo'), async (req, res) => {
   try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID laporan tidak valid.' });
+      return;
+    }
     const updated = await prisma.itemReport.update({
-      where: { id: Number(req.params.id) },
+      where: { id },
       data: {
         type: req.body.type,
         reporterName: req.body.reporterName,
@@ -94,6 +100,7 @@ laporanRouter.patch('/:id', async (req, res) => {
         locationNote: req.body.locationNote,
         description: req.body.description,
         status: req.body.status,
+        ...(req.file?.filename ? { photoLabel: req.file.filename } : {}),
       },
     });
     res.json(updated);
@@ -105,7 +112,12 @@ laporanRouter.patch('/:id', async (req, res) => {
 
 laporanRouter.get('/:id/auto-match', async (req, res) => {
   try {
-    const source = await prisma.itemReport.findUnique({ where: { id: Number(req.params.id) } });
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID laporan tidak valid.' });
+      return;
+    }
+    const source = await prisma.itemReport.findUnique({ where: { id } });
     if (!source) {
       res.status(404).json({ message: 'Laporan tidak ditemukan.' });
       return;
@@ -132,6 +144,11 @@ laporanRouter.get('/:id/auto-match', async (req, res) => {
 
 laporanRouter.post('/:id/bast', async (req, res) => {
   try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID laporan tidak valid.' });
+      return;
+    }
     const { recipientName, recipientIdNo, signatureUrl } = req.body;
     if (!recipientName || !recipientIdNo || !signatureUrl) {
       res.status(400).json({ message: 'Identitas penerima dan tanda tangan wajib diisi.' });
@@ -139,7 +156,7 @@ laporanRouter.post('/:id/bast', async (req, res) => {
     }
 
     const updated = await prisma.itemReport.update({
-      where: { id: Number(req.params.id) },
+      where: { id },
       data: {
         status: 'SELESAI',
         recipientName,
@@ -157,7 +174,12 @@ laporanRouter.post('/:id/bast', async (req, res) => {
 
 laporanRouter.delete('/:id', async (req, res) => {
   try {
-    await prisma.itemReport.delete({ where: { id: Number(req.params.id) } });
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      res.status(400).json({ message: 'ID laporan tidak valid.' });
+      return;
+    }
+    await prisma.itemReport.delete({ where: { id } });
     res.json({ deleted: true });
   } catch (err) {
     console.error(err);

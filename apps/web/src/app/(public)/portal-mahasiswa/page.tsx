@@ -18,15 +18,6 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useToast } from "@/components/ToastProvider";
 import { Modal, StatusBadge } from "@/components/ui/Primitives";
 
-interface PostSummary {
-  id?: number;
-  code: string;
-  name: string;
-  location: string;
-  capacity?: number;
-  availableSlots: number;
-}
-
 interface ReportSummary {
   id: number;
   reportCode: string;
@@ -48,7 +39,6 @@ interface CustodySummary {
 export default function PortalMahasiswaPage() {
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
-  const [posts, setPosts] = useState<PostSummary[]>([]);
   const [foundItems, setFoundItems] = useState<ReportSummary[]>([]);
   const [query, setQuery] = useState("");
   const [trackResults, setTrackResults] = useState<{ custody: CustodySummary[]; reports: ReportSummary[] } | null>(null);
@@ -66,9 +56,8 @@ export default function PortalMahasiswaPage() {
   });
 
   useEffect(() => {
-    apiFetch<{ posts: PostSummary[]; foundShowcase: ReportSummary[] }>("/public/summary")
+    apiFetch<{ foundShowcase: ReportSummary[] }>("/public/summary")
       .then((res) => {
-        setPosts(res.posts);
         setFoundItems(res.foundShowcase);
       })
       .catch(() => {});
@@ -120,33 +109,34 @@ export default function PortalMahasiswaPage() {
       {/* Navbar */}
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/90 backdrop-blur-md">
         <div className="w-full px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold leading-none">SENTINEL</p>
+              <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 tracking-wider mt-0.5">
+                PORTAL MAHASISWA
+              </p>
+            </div>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[var(--text-secondary)]">
+            <Link href="/" className="hover:text-[var(--text-primary)]">Beranda</Link>
+            <a href="#etalase" className="hover:text-[var(--text-primary)]">Barang Temuan</a>
+          </nav>
+
+          <div className="flex items-center gap-2">
             <button
               onClick={toggleTheme}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-card)]"
+              aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+              className="p-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
             >
-              {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" /> : <Moon className="w-3.5 h-3.5 text-blue-600" />}
-              <span className="hidden sm:inline">{theme === "dark" ? "Mode Terang" : "Mode Gelap"}</span>
+              {theme === "dark" ? <Sun className="w-4 h-4 text-sky-700 dark:text-sky-400" /> : <Moon className="w-4 h-4 text-blue-600" />}
             </button>
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-sm font-bold leading-none">SENTINEL</p>
-                <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 tracking-wider mt-0.5">
-                  PORTAL LAYANAN MAHASISWA
-                </p>
-              </div>
-            </Link>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/" className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-              Beranda Utama
-            </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] transition-colors"
             >
               <Shield className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
               <span>Portal Satpam</span>
@@ -168,7 +158,7 @@ export default function PortalMahasiswaPage() {
           </h1>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
             Portal resmi mahasiswa dan civitas akademika UIN SAIZU Purwokerto untuk mengecek
-            kapasitas penitipan barang di pos secara real-time, melihat etalase barang temuan kampus,
+            status penitipan barang di Pos Utama, melihat daftar barang temuan kampus,
             dan membuat laporan kehilangan mandiri dari ponsel.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -244,15 +234,16 @@ export default function PortalMahasiswaPage() {
               </div>
             )}
 
-            <div className="grid sm:grid-cols-2 gap-3">
-              {posts.slice(0, 2).map((p) => (
-                <div key={p.code} className="rounded-xl p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                  <p className="text-xs font-bold">{p.name}</p>
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                    {p.availableSlots} Slot Titipan Tersedia · 24 Jam
-                  </p>
-                </div>
-              ))}
+            <div className="rounded-xl p-3.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold">Pos Utama UIN SAIZU</p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                  Layanan Penitipan & Klaim Barang · Siaga 24 Jam
+                </p>
+              </div>
+              <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0">
+                ● AKTIF
+              </span>
             </div>
 
             <button
@@ -268,7 +259,7 @@ export default function PortalMahasiswaPage() {
       {/* Etalase Barang Temuan */}
       <section id="etalase" className="w-full px-4 sm:px-8 lg:px-12 pb-16 space-y-5">
         <div>
-          <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-400">ETALASE BARANG TEMUAN KAMPUS (LIVE)</span>
+          <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-400">DAFTAR BARANG TEMUAN KAMPUS</span>
           <h2 className="text-xl font-bold mt-0.5">Barang temuan terbaru yang siap diklaim mahasiswa di pos satpam</h2>
         </div>
 
@@ -306,7 +297,7 @@ export default function PortalMahasiswaPage() {
           <div>
             <p className="text-sm font-bold">Kehilangan Barang atau Menemukan Barang Tercecer?</p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Datangi Pos Satpam terdekat atau hubungi Hotline Keamanan Civitas UIN SAIZU 24 Jam.
+              Datangi Pos Utama atau hubungi Hotline Keamanan Civitas UIN SAIZU 24 Jam.
             </p>
           </div>
           <a
@@ -336,8 +327,8 @@ export default function PortalMahasiswaPage() {
             <div className="space-y-2.5">
               <p className="font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">LAYANAN MAHASISWA</p>
               <ul className="space-y-2 text-[var(--text-secondary)]">
-                <li>• Cek Kapasitas Pos Real-time (T-001 - T-050)</li>
-                <li>• Etalase Terbuka Barang Temuan</li>
+                <li>• Cek Status Penitipan & Tiket QR</li>
+                <li>• Daftar Barang Temuan Kampus</li>
                 <li>• Formulir Lapor Mandiri Kehilangan</li>
                 <li>• Panduan Pengambilan & Klaim Barang</li>
               </ul>
@@ -346,10 +337,9 @@ export default function PortalMahasiswaPage() {
             <div className="space-y-2.5">
               <p className="font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider">POS PENGAMANAN</p>
               <ul className="space-y-2 text-[var(--text-secondary)]">
-                <li>Pos Gerbang Utama (Command HQ)</li>
-                <li>Pos Barat & Penitipan Mahasiswa</li>
-                <li>Pos Gedung Rektorat & Administrasi</li>
-                <li>Pos Parkir Terpadu Timur</li>
+                <li>Pos Utama UIN SAIZU Purwokerto</li>
+                <li>Layanan Penitipan & Laporan Barang</li>
+                <li>Siaga 24 Jam · 3 Shift Jaga</li>
               </ul>
             </div>
 
@@ -358,7 +348,7 @@ export default function PortalMahasiswaPage() {
               <ul className="space-y-2 text-[var(--text-secondary)]">
                 <li>Hotline Satpam: (0281) 635624</li>
                 <li>Jl. A. Yani No. 40A, Purwokerto</li>
-                <li>Email: keamanan@uinsaizu.ac.id</li>
+                <li>Email: info@uinsaizu.ac.id</li>
                 <li>Bantuan Cepat Posko: Pintu Masuk Utama</li>
               </ul>
             </div>
