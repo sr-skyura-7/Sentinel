@@ -7,12 +7,13 @@ dashboardRouter.use(requireAuth);
 
 dashboardRouter.get('/summary', async (_req, res) => {
   try {
-    const [activeOfficers, custodyTotal, custodyActive, custodyReady, openReports, inProgressReports, custodyRecent, reportsRecent] =
+    const [activeOfficers, custodyTotal, custodyActive, custodyReady, totalReports, openReports, inProgressReports, custodyRecent, reportsRecent] =
       await Promise.all([
         prisma.officer.count({ where: { status: 'AKTIF' } }),
         prisma.custodyItem.count(),
         prisma.custodyItem.count({ where: { status: { in: ['DITITIPKAN', 'SIAP_DIAMBIL'] } } }),
         prisma.custodyItem.count({ where: { status: 'SIAP_DIAMBIL' } }),
+        prisma.itemReport.count(),
         prisma.itemReport.count({ where: { status: { in: ['MENUNGGU', 'DITEMUKAN', 'DIPROSES'] } } }),
         prisma.itemReport.count({ where: { status: 'DIPROSES' } }),
         prisma.custodyItem.findMany({
@@ -26,7 +27,7 @@ dashboardRouter.get('/summary', async (_req, res) => {
     res.json({
       metrics: {
         activeOfficers,
-        visitorsTotal: custodyTotal + 20,
+        visitorsTotal: custodyTotal + totalReports,
         custodyActive,
         custodyReady,
         openReports,

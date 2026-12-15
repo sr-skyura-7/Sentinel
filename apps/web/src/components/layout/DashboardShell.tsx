@@ -235,10 +235,10 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen flex sentinel-page-bg text-[var(--text-primary)]">
+    <div className="min-h-screen md:h-screen md:overflow-hidden flex sentinel-page-bg text-[var(--text-primary)]">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col justify-between shrink-0 z-30 sentinel-sidebar-bg text-slate-100 border-r border-slate-800/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`hidden md:flex flex-col justify-between shrink-0 z-30 overflow-y-auto sentinel-sidebar-bg text-slate-100 border-r border-slate-800/70 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           collapsed ? "w-20" : "w-60"
         }`}
       >
@@ -335,7 +335,7 @@ export function DashboardShell({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-6">
+      <div className="flex-1 min-w-0 flex flex-col md:h-full md:overflow-y-auto pb-20 md:pb-6">
         {/* Top Header */}
         <header className="px-4 sm:px-7 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)]/60">
           <div className="min-w-0">

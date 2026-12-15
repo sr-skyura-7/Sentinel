@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@sentinel/database';
-import { parsePositiveIntId, requireAuth } from '../common/auth';
+import { parsePositiveIntId, requireAuth, requireRole } from '../common/auth';
 import { uploadPhoto } from '../common/upload';
 
 export const laporanRouter = Router();
@@ -82,31 +82,56 @@ laporanRouter.post('/', uploadPhoto.single('photo'), async (req, res) => {
   }
 });
 
-laporanRouter.patch('/:id', uploadPhoto.single('photo'), async (req, res) => {
+const ALLOWED_REPORT_STATUSES = ['MENUNGGU', 'DITEMUKAN', 'DIPROSES', 'SELESAI'] as const;
+
+laporanRouter.patch('/:id', async (req, res) => {
   try {
     const id = parsePositiveIntId(req.params.id);
     if (!id) {
       res.status(400).json({ message: 'ID laporan tidak valid.' });
       return;
     }
+
+    const existing = await prisma.itemReport.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ message: 'Laporan tidak ditemukan.' });
+      return;
+    }
+
+    const detailFields: Array<keyof Pick<typeof existing, 'type' | 'reporterName' | 'phone' | 'category' | 'itemName' | 'locationNote' | 'description'>> = [
+      'type',
+      'reporterName',
+      'phone',
+      'category',
+      'itemName',
+      'locationNote',
+      'description',
+    ];
+    const triesToEditDetails = detailFields.some(
+      (field) => req.body[field] !== undefined && String(req.body[field]) !== String(existing[field] ?? '')
+    );
+
+    if (triesToEditDetails) {
+      res.status(403).json({
+        message: 'Isi laporan yang sudah tercatat tidak dapat diubah. Hanya status penanganan yang dapat diperbarui.',
+      });
+      return;
+    }
+
+    const nextStatus = req.body.status;
+    if (!nextStatus || !ALLOWED_REPORT_STATUSES.includes(nextStatus)) {
+      res.status(400).json({ message: 'Status laporan tidak valid.' });
+      return;
+    }
+
     const updated = await prisma.itemReport.update({
       where: { id },
-      data: {
-        type: req.body.type,
-        reporterName: req.body.reporterName,
-        phone: req.body.phone,
-        category: req.body.category,
-        itemName: req.body.itemName,
-        locationNote: req.body.locationNote,
-        description: req.body.description,
-        status: req.body.status,
-        ...(req.file?.filename ? { photoLabel: req.file.filename } : {}),
-      },
+      data: { status: nextStatus },
     });
     res.json(updated);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Gagal memperbarui laporan.' });
+    res.status(500).json({ message: 'Gagal memperbarui status laporan.' });
   }
 });
 
@@ -172,7 +197,7 @@ laporanRouter.post('/:id/bast', async (req, res) => {
   }
 });
 
-laporanRouter.delete('/:id', async (req, res) => {
+laporanRouter.delete('/:id', requireRole('KOMANDAN'), async (req, res) => {
   try {
     const id = parsePositiveIntId(req.params.id);
     if (!id) {
