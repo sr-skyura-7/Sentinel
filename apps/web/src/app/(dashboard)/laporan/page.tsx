@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Camera,
   Clock,
   Eye,
   FileCheck2,
   Key,
   LayoutGrid,
   List,
+  Lock,
   MapPin,
   Pencil,
   Phone,
@@ -17,7 +19,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { apiFetch, getUploadUrl } from "@/lib/api";
+import { apiFetch, getStoredUser, getUploadUrl } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { MetricCard, Modal, StatusBadge } from "@/components/ui/Primitives";
 import { SignaturePad } from "@/components/shared/SignaturePad";
@@ -60,6 +62,11 @@ export default function LaporanPage() {
   const [bastForm, setBastForm] = useState({ recipientName: "", recipientIdNo: "" });
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [isKomandan, setIsKomandan] = useState(false);
+
+  useEffect(() => {
+    setIsKomandan(getStoredUser<{ role?: string }>()?.role === "KOMANDAN");
+  }, []);
 
   const [form, setForm] = useState({
     type: "TEMUAN",
@@ -112,14 +119,16 @@ export default function LaporanPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
-      if (photoFile) fd.append("photo", photoFile);
-
       if (formModal.editing) {
-        await apiFetch(`/laporan/${formModal.editing.id}`, { method: "PATCH", body: fd });
-        toast(`Laporan ${formModal.editing.reportCode} diperbarui`);
+        await apiFetch(`/laporan/${formModal.editing.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: form.status }),
+        });
+        toast(`Status laporan ${formModal.editing.reportCode} diperbarui`);
       } else {
+        const fd = new FormData();
+        Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+        if (photoFile) fd.append("photo", photoFile);
         const created = await apiFetch<ReportItem>("/laporan", { method: "POST", body: fd });
         toast(`Laporan ${created.reportCode} berhasil dibuat`);
       }
@@ -273,7 +282,7 @@ export default function LaporanPage() {
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-sky-500/40 text-sky-700 dark:text-sky-400 hover:bg-sky-500/10"
                     >
-                      <Pencil className="w-3 h-3" /> Edit
+                      <Pencil className="w-3 h-3" /> Status
                     </button>
                     <button
                       onClick={(e) => {
@@ -318,7 +327,7 @@ export default function LaporanPage() {
                       <Eye className="w-3 h-3 text-sky-700 dark:text-sky-400" /> Detail
                     </button>
                     <button onClick={() => openEdit(item)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-500/40 text-sky-700 dark:text-sky-400 font-semibold">
-                      <Pencil className="w-3 h-3" /> Edit
+                      <Pencil className="w-3 h-3" /> Status
                     </button>
                   </td>
                 </tr>
@@ -328,20 +337,38 @@ export default function LaporanPage() {
         </div>
       )}
 
-      {/* Modal Buat / Edit Laporan */}
-      <Modal open={formModal.open} onClose={() => setFormModal({ open: false, editing: null })} title={formModal.editing ? `Edit Laporan · ${formModal.editing.reportCode}` : "Buat Laporan Barang Baru"} subtitle="Catat laporan barang hilang atau temuan kampus.">
+      {/* Modal Buat Laporan / Perbarui Status */}
+      <Modal
+        open={formModal.open}
+        onClose={() => setFormModal({ open: false, editing: null })}
+        title={
+          formModal.editing
+            ? `Perbarui Status · ${formModal.editing.reportCode}`
+            : "Buat Laporan Barang Baru"
+        }
+        subtitle={
+          formModal.editing
+            ? "Isi laporan asli bersifat permanen dan tidak dapat diubah."
+            : "Catat laporan barang hilang atau temuan kampus."
+        }
+      >
         <form onSubmit={handleSave} className="space-y-4">
+          {formModal.editing && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+              Detail laporan asli dikunci demi integritas data. Anda hanya dapat memperbarui status penanganan laporan.
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Jenis Laporan</label>
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+              <select disabled={Boolean(formModal.editing)} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60">
                 <option value="TEMUAN">Barang Temuan</option>
                 <option value="HILANG">Barang Hilang</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Kategori</label>
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+              <select disabled={Boolean(formModal.editing)} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60">
                 <option>Kunci Kendaraan</option>
                 <option>Dompet & Identitas</option>
                 <option>Kartu Identitas</option>
@@ -351,32 +378,45 @@ export default function LaporanPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Pelapor / Penemu *</label>
-              <input required value={form.reporterName} onChange={(e) => setForm({ ...form, reporterName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+              <input required disabled={Boolean(formModal.editing)} value={form.reporterName} onChange={(e) => setForm({ ...form, reporterName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60" />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">No. HP / WhatsApp</label>
-              <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+              <input disabled={Boolean(formModal.editing)} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60" />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Barang *</label>
-              <input required value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+              <input required disabled={Boolean(formModal.editing)} value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60" />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Lokasi Temu / Hilang *</label>
-              <input required value={form.locationNote} onChange={(e) => setForm({ ...form, locationNote: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+              <input required disabled={Boolean(formModal.editing)} value={form.locationNote} onChange={(e) => setForm({ ...form, locationNote: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-              Foto Barang (Opsional · JPG/PNG/WEBP, maks. 5 MB)
-            </label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
-              className="sentinel-input w-full rounded-xl px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:text-sky-400"
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Kronologi / Keterangan</label>
+            <textarea
+              rows={2}
+              disabled={Boolean(formModal.editing)}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Ciri khusus barang atau kronologi singkat kejadian..."
+              className="sentinel-input w-full rounded-xl px-3 py-2 text-sm disabled:opacity-60"
             />
           </div>
+          {!formModal.editing && (
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                Foto Barang (Opsional · JPG/PNG/WEBP, maks. 5 MB)
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+                className="sentinel-input w-full rounded-xl px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:text-sky-400"
+              />
+            </div>
+          )}
           {formModal.editing && (
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Status</label>
@@ -395,27 +435,101 @@ export default function LaporanPage() {
         </form>
       </Modal>
 
-      {/* Modal Detail (with Auto-Match & BAST inside) */}
-      <Modal open={!!detailItem} onClose={() => setDetailItem(null)} title={`Detail Laporan · ${detailItem?.reportCode ?? ""}`} subtitle={detailItem?.itemName}>
+      {/* Modal Detail (sesuai desain Figma) */}
+      <Modal
+        open={!!detailItem}
+        onClose={() => setDetailItem(null)}
+        title={`Detail Laporan Barang ${detailItem?.type === "HILANG" ? "Hilang" : "Temuan"} (${detailItem?.reportCode ?? ""})`}
+        subtitle="Informasi investigasi, identitas pelapor, lokasi kejadian, dan tindakan satpam."
+      >
         {detailItem && (
           <div className="space-y-4 text-xs">
-            {getUploadUrl(detailItem.photoLabel) && (
-              <img
-                src={getUploadUrl(detailItem.photoLabel)!}
-                alt={detailItem.itemName}
-                className="w-full max-h-56 object-cover rounded-xl border border-[var(--border-subtle)]"
-              />
-            )}
-            <div className="rounded-xl p-4 bg-[var(--bg-elevated)] space-y-2">
-              <p><span className="text-[var(--text-secondary)]">Pelapor:</span> <strong>{detailItem.reporterName}</strong></p>
-              <p><span className="text-[var(--text-secondary)]">Lokasi:</span> <strong>{detailItem.locationNote}</strong></p>
-              <p><span className="text-[var(--text-secondary)]">Keterangan:</span> {detailItem.description || "-"}</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nama Pelapor / Penemu</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.reporterName}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Jenis & Kategori Laporan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.type === "HILANG" ? "Barang Hilang" : "Barang Temuan"} • {detailItem.category}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nomor Kontak / WhatsApp</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.phone || "-"}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Status Penanganan Laporan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2">
+                  <StatusBadge label={detailItem.status} tone={TONE[detailItem.status]} />
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nama Barang & Spesifikasi</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.itemName}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Lokasi Temuan / Hilang</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.locationNote}
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <button onClick={() => handleDelete(detailItem)} className="px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30 inline-flex items-center gap-1">
-                <Trash2 className="w-3.5 h-3.5" /> Hapus
-              </button>
+
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Foto Bukti Fisik Barang (Tersimpan di Pos)</span>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
+                <div className="flex items-center justify-between gap-3 p-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-lg border border-sky-500/30 bg-sky-500/10 flex flex-col items-center justify-center shrink-0 text-sky-700 dark:text-sky-400">
+                      <Camera className="w-4 h-4" />
+                      <span className="text-[9px] font-bold">FOTO</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{detailItem.photoLabel}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)] truncate">Dokumentasi bukti barang saat laporan dicatat.</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    ✓ Bukti Valid
+                  </span>
+                </div>
+                {getUploadUrl(detailItem.photoLabel) && (
+                  <img
+                    src={getUploadUrl(detailItem.photoLabel)!}
+                    alt={detailItem.itemName}
+                    className="w-full max-h-48 object-cover border-t border-[var(--border-subtle)]"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Kronologi / Keterangan</span>
+              <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                {detailItem.description || "-"}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <Lock className="w-3.5 h-3.5" />
+                No Laporan: {detailItem.reportCode} • Waktu:{" "}
+                {new Date(detailItem.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
+              </span>
               <div className="flex flex-wrap gap-2">
+                {isKomandan && (
+                  <button onClick={() => handleDelete(detailItem)} className="px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30 inline-flex items-center gap-1">
+                    <Trash2 className="w-3.5 h-3.5" /> Hapus
+                  </button>
+                )}
                 <button onClick={() => { runAutoMatch(detailItem); setDetailItem(null); }} className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-400 border border-violet-500/30">
                   <Sparkles className="w-3.5 h-3.5" /> Auto-Match
                 </button>

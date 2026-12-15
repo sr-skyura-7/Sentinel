@@ -245,7 +245,7 @@ export default function PortalMahasiswaPage() {
                 {trackResults.custody.map((c) => (
                   <div key={c.id} className="flex items-center justify-between py-1 border-b border-[var(--border-subtle)] last:border-0">
                     <div>
-                      <span className="font-bold">{c.ticketCode}</span> · {c.itemName} ({c.rackCode})
+                      <span className="font-bold">{c.ticketCode}</span> · {c.itemName}
                     </div>
                     <StatusBadge label={c.status} />
                   </div>

@@ -61,7 +61,7 @@ penitipanRouter.post('/', uploadPhoto.single('photo'), async (req: Authenticated
         phone,
         category: category || 'Barang Bawaan',
         itemName,
-        rackCode: rackCode || `Rak Pos ${ticketCode}`,
+        rackCode: rackCode || 'Pos Utama',
         conditionNote: conditionNote || null,
         photoLabel: req.file?.filename || `${itemName.split(' ')[0]}_${ticketCode}.jpg`,
         officerId: req.user?.id ?? null,

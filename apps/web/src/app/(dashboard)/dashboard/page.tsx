@@ -96,6 +96,37 @@ export default function DashboardPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [detailItem, setDetailItem] = useState<DetailItem | null>(null);
 
+  const [quickCustodyOpen, setQuickCustodyOpen] = useState(false);
+  const [custodyPhoto, setCustodyPhoto] = useState<File | null>(null);
+  const [custodyForm, setCustodyForm] = useState({
+    ownerName: "",
+    identityNumber: "",
+    phone: "",
+    category: "Perlengkapan Kendaraan (Helm)",
+    itemName: "",
+    conditionNote: "",
+  });
+
+  const [quickReportOpen, setQuickReportOpen] = useState(false);
+  const [reportPhoto, setReportPhoto] = useState<File | null>(null);
+  const [reportForm, setReportForm] = useState({
+    type: "TEMUAN",
+    reporterName: "",
+    phone: "",
+    category: "Kunci Kendaraan",
+    itemName: "",
+    locationNote: "",
+    description: "",
+  });
+
+  const [quickMutasiOpen, setQuickMutasiOpen] = useState(false);
+  const [mutasiForm, setMutasiForm] = useState({
+    shiftName: "Shift 1 Pagi",
+    badgeLabel: "Disahkan",
+    activityTitle: "",
+    notes: "",
+  });
+
   const loadSummary = useCallback(
     async (isManual = false) => {
       if (isManual) setRefreshing(true);
@@ -115,6 +146,53 @@ export default function DashboardPage() {
   useEffect(() => {
     loadSummary();
   }, [loadSummary]);
+
+  const handleQuickCustodySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const fd = new FormData();
+      Object.entries(custodyForm).forEach(([k, v]) => fd.append(k, v));
+      if (custodyPhoto) fd.append("photo", custodyPhoto);
+      const created = await apiFetch<{ ticketCode: string }>("/penitipan", { method: "POST", body: fd });
+      toast(`Tiket ${created.ticketCode} berhasil dicatat`);
+      setQuickCustodyOpen(false);
+      setCustodyForm({ ownerName: "", identityNumber: "", phone: "", category: "Perlengkapan Kendaraan (Helm)", itemName: "", conditionNote: "" });
+      setCustodyPhoto(null);
+      loadSummary();
+    } catch (err) {
+      toast((err as Error).message, { kind: "error" });
+    }
+  };
+
+  const handleQuickReportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const fd = new FormData();
+      Object.entries(reportForm).forEach(([k, v]) => fd.append(k, v));
+      if (reportPhoto) fd.append("photo", reportPhoto);
+      const created = await apiFetch<{ reportCode: string }>("/laporan", { method: "POST", body: fd });
+      toast(`Laporan ${created.reportCode} berhasil dibuat`);
+      setQuickReportOpen(false);
+      setReportForm({ type: "TEMUAN", reporterName: "", phone: "", category: "Kunci Kendaraan", itemName: "", locationNote: "", description: "" });
+      setReportPhoto(null);
+      loadSummary();
+    } catch (err) {
+      toast((err as Error).message, { kind: "error" });
+    }
+  };
+
+  const handleQuickMutasiSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/mutasi", { method: "POST", body: JSON.stringify(mutasiForm) });
+      toast("Catatan mutasi shift disimpan");
+      setQuickMutasiOpen(false);
+      setMutasiForm({ shiftName: "Shift 1 Pagi", badgeLabel: "Disahkan", activityTitle: "", notes: "" });
+      loadSummary();
+    } catch (err) {
+      toast((err as Error).message, { kind: "error" });
+    }
+  };
 
   const copyText = async (value: string, key: string, label: string) => {
     if (!value || value === "-") return;
@@ -141,7 +219,7 @@ export default function DashboardPage() {
       identityOrType: c.identityNumber,
       contact: c.phone || "-",
       category: c.category,
-      location: c.rackCode,
+      location: c.conditionNote || "Pos Utama",
       statusLabel,
       tone,
       photoLabel: c.photoLabel,
@@ -157,7 +235,7 @@ export default function DashboardPage() {
       title: c.itemName,
       owner: `${c.ownerName} (${c.identityNumber})`,
       contact: c.phone,
-      location: `Penitipan · ${c.rackCode}`,
+      location: "Penitipan · Pos Utama",
       photoLabel: c.photoLabel,
       time,
       href: "/penitipan",
@@ -226,9 +304,9 @@ export default function DashboardPage() {
           loading={loading}
         />
         <MetricCard
-          label="Data pengunjung"
-          value={String(data?.metrics.visitorsTotal ?? 24).padStart(2, "0")}
-          sublabel="Terdaftar di sistem"
+          label="Layanan tercatat"
+          value={String(data?.metrics.visitorsTotal ?? 0).padStart(2, "0")}
+          sublabel="Penitipan & laporan barang"
           accentColor="bg-emerald-500"
           loading={loading}
         />
@@ -271,9 +349,9 @@ export default function DashboardPage() {
               onClick={() => loadSummary(true)}
               disabled={refreshing}
               aria-label="Muat ulang ringkasan"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold sentinel-card hover:bg-[var(--bg-elevated)] active:scale-[0.97] transition-all disabled:opacity-60"
+              className="group inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold sentinel-card cursor-pointer hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] active:scale-[0.97] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-sky-700 dark:text-sky-400 ${refreshing ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-sky-700 dark:text-sky-400 transition-transform duration-300 group-hover:rotate-45 ${refreshing ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Segarkan</span>
             </button>
             <div className="inline-flex rounded-xl p-1 sentinel-card">
@@ -361,7 +439,12 @@ export default function DashboardPage() {
                         <Phone className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{c.contact}</span>
                       </p>
                       <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" /> <span className="truncate">{c.location}</span>
+                        {c.href === "/penitipan" ? (
+                          <ClipboardList className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
+                        ) : (
+                          <MapPin className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
+                        )}
+                        <span className="truncate">{c.location}</span>
                       </p>
                     </div>
 
@@ -450,15 +533,27 @@ export default function DashboardPage() {
       <div className="sentinel-card rounded-2xl p-4 sm:p-5 space-y-3">
         <h2 className="text-sm font-bold">Akses cepat</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Link href="/penitipan" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-500 text-white hover:opacity-95">
+          <button
+            type="button"
+            onClick={() => setQuickCustodyOpen(true)}
+            className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-500 text-white hover:opacity-95"
+          >
             <Plus className="w-4 h-4" /> Catat penitipan
-          </Link>
-          <Link href="/laporan" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50">
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickReportOpen(true)}
+            className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50"
+          >
             <FileText className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Buat laporan
-          </Link>
-          <Link href="/mutasi" className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50">
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickMutasiOpen(true)}
+            className="inline-flex items-center justify-center gap-2 h-11 rounded-xl text-xs font-semibold border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-sky-500/50"
+          >
             <ClipboardList className="w-4 h-4 text-sky-700 dark:text-sky-400" /> Buku Mutasi Shift
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -651,6 +746,163 @@ export default function DashboardPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Modal Akses Cepat: Catat Penitipan */}
+      <Modal
+        open={quickCustodyOpen}
+        onClose={() => setQuickCustodyOpen(false)}
+        title="Catat Penitipan Barang Baru"
+        subtitle="Input cepat penitipan barang langsung dari Dashboard."
+      >
+        <form onSubmit={handleQuickCustodySubmit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Lengkap Penitip *</label>
+              <input required value={custodyForm.ownerName} onChange={(e) => setCustodyForm({ ...custodyForm, ownerName: e.target.value })} placeholder="Nadia Putri" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nomor Identitas (NIM / KTP) *</label>
+              <input required value={custodyForm.identityNumber} onChange={(e) => setCustodyForm({ ...custodyForm, identityNumber: e.target.value })} placeholder="NIM: 2241010082" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nomor WhatsApp *</label>
+              <input required value={custodyForm.phone} onChange={(e) => setCustodyForm({ ...custodyForm, phone: e.target.value })} placeholder="0813-2890-4411" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Kategori Barang</label>
+              <select value={custodyForm.category} onChange={(e) => setCustodyForm({ ...custodyForm, category: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+                <option>Perlengkapan Kendaraan (Helm)</option>
+                <option>Elektronik / Laptop</option>
+                <option>Tas & Dokumen</option>
+                <option>Aksesoris Pribadi</option>
+                <option>Barang Bawaan</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama / Rincian Barang *</label>
+              <input required value={custodyForm.itemName} onChange={(e) => setCustodyForm({ ...custodyForm, itemName: e.target.value })} placeholder="Helm Full-Face NHK Predator" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Catatan Kondisi (Opsional)</label>
+              <input value={custodyForm.conditionNote} onChange={(e) => setCustodyForm({ ...custodyForm, conditionNote: e.target.value })} placeholder="1 Unit · Kondisi Baik" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Foto Barang (Opsional · JPG/PNG/WEBP)</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setCustodyPhoto(e.target.files?.[0] ?? null)}
+              className="sentinel-input w-full rounded-xl px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:text-sky-400"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setQuickCustodyOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)]">Batal</button>
+            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Simpan Penitipan</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Akses Cepat: Buat Laporan */}
+      <Modal
+        open={quickReportOpen}
+        onClose={() => setQuickReportOpen(false)}
+        title="Buat Laporan Barang Baru"
+        subtitle="Catat laporan barang hilang atau temuan langsung dari Dashboard."
+      >
+        <form onSubmit={handleQuickReportSubmit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Jenis Laporan</label>
+              <select value={reportForm.type} onChange={(e) => setReportForm({ ...reportForm, type: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+                <option value="TEMUAN">Barang Temuan</option>
+                <option value="HILANG">Barang Hilang</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Kategori</label>
+              <select value={reportForm.category} onChange={(e) => setReportForm({ ...reportForm, category: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+                <option>Kunci Kendaraan</option>
+                <option>Dompet & Identitas</option>
+                <option>Kartu Identitas</option>
+                <option>Elektronik / Laptop</option>
+                <option>Aksesoris Pribadi</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Pelapor / Penemu *</label>
+              <input required value={reportForm.reporterName} onChange={(e) => setReportForm({ ...reportForm, reporterName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">No. HP / WhatsApp</label>
+              <input value={reportForm.phone} onChange={(e) => setReportForm({ ...reportForm, phone: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Barang *</label>
+              <input required value={reportForm.itemName} onChange={(e) => setReportForm({ ...reportForm, itemName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Lokasi Temu / Hilang *</label>
+              <input required value={reportForm.locationNote} onChange={(e) => setReportForm({ ...reportForm, locationNote: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Kronologi / Keterangan</label>
+            <textarea rows={2} value={reportForm.description} onChange={(e) => setReportForm({ ...reportForm, description: e.target.value })} placeholder="Ciri khusus barang atau kronologi singkat kejadian..." className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Foto Barang (Opsional · JPG/PNG/WEBP)</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setReportPhoto(e.target.files?.[0] ?? null)}
+              className="sentinel-input w-full rounded-xl px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:text-sky-400"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setQuickReportOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)]">Batal</button>
+            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Simpan Laporan</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Akses Cepat: Buku Mutasi Shift */}
+      <Modal
+        open={quickMutasiOpen}
+        onClose={() => setQuickMutasiOpen(false)}
+        title="Catat Serah Terima Shift Jaga"
+        subtitle="Tambahkan entri baru ke Buku Mutasi Jaga langsung dari Dashboard."
+      >
+        <form onSubmit={handleQuickMutasiSubmit} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Shift / Area</label>
+              <input value={mutasiForm.shiftName} onChange={(e) => setMutasiForm({ ...mutasiForm, shiftName: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Status</label>
+              <select value={mutasiForm.badgeLabel} onChange={(e) => setMutasiForm({ ...mutasiForm, badgeLabel: e.target.value })} className="sentinel-input w-full rounded-xl px-3 py-2 text-sm">
+                <option value="Disahkan">Disahkan</option>
+                <option value="Patroli">Patroli</option>
+                <option value="Tercatat">Tercatat</option>
+                <option value="Info Shift">Info Shift</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Judul Kejadian / Serah Terima *</label>
+            <input required value={mutasiForm.activityTitle} onChange={(e) => setMutasiForm({ ...mutasiForm, activityTitle: e.target.value })} placeholder="Serah Terima Shift Pagi → Siang" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Catatan</label>
+            <textarea rows={3} value={mutasiForm.notes} onChange={(e) => setMutasiForm({ ...mutasiForm, notes: e.target.value })} placeholder="Kondisi pos dan perlengkapan..." className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setQuickMutasiOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)]">Batal</button>
+            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Simpan ke Mutasi</button>
+          </div>
+        </form>
       </Modal>
     </DashboardShell>
   );

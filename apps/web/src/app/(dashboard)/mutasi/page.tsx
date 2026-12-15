@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, FileSpreadsheet, Pencil } from "lucide-react";
+import { Download, FileSpreadsheet, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Modal, StatusBadge } from "@/components/ui/Primitives";
@@ -17,24 +17,37 @@ interface MutationLog {
   loggedAt: string;
 }
 
-const STATIC_INVENTORY = [
-  { name: "HT Motorola CP1660 (4/4 Unit)", status: "Baik", tone: "emerald" as const },
-  { name: "Senter Taktis LED (3/3 Unit)", status: "Baik", tone: "emerald" as const },
-  { name: "Bodycam Satpam (1/2 Siap)", status: "1 Cas 18%", tone: "amber" as const },
-  { name: "Kunci Gerbang & Master (6/6)", status: "Lengkap", tone: "emerald" as const },
-  { name: "Buku Tamu & Stempel Pos", status: "Tersedia", tone: "emerald" as const },
-];
+interface PosInventoryItem {
+  id: number;
+  name: string;
+  readyUnits?: number;
+  totalUnits?: number;
+  status: string;
+  tone: "emerald" | "amber" | "rose" | "sky";
+}
 
 export default function MutasiPage() {
   const { toast } = useToast();
   const [logs, setLogs] = useState<MutationLog[]>([]);
+  const [inventory, setInventory] = useState<PosInventoryItem[]>([]);
   const [shiftModal, setShiftModal] = useState(false);
   const [form, setForm] = useState({ shiftName: "Shift 1 Pagi", badgeLabel: "Disahkan", activityTitle: "", notes: "" });
 
+  const [invModal, setInvModal] = useState<{ open: boolean; editing: PosInventoryItem | null }>({ open: false, editing: null });
+  const [detailInv, setDetailInv] = useState<PosInventoryItem | null>(null);
+  const [invForm, setInvForm] = useState<{ name: string; readyUnits: number; totalUnits: number; status: string; tone: PosInventoryItem["tone"] }>({
+    name: "",
+    readyUnits: 1,
+    totalUnits: 1,
+    status: "Baik",
+    tone: "emerald",
+  });
+
   const loadData = useCallback(async () => {
     try {
-      const res = await apiFetch<{ logs: MutationLog[] }>("/mutasi");
+      const res = await apiFetch<{ logs: MutationLog[]; inventory?: PosInventoryItem[] }>("/mutasi");
       setLogs(res.logs);
+      if (res.inventory) setInventory(res.inventory);
     } catch (err) {
       toast((err as Error).message, { kind: "error" });
     }
@@ -51,6 +64,56 @@ export default function MutasiPage() {
       toast("Catatan mutasi shift disimpan");
       setShiftModal(false);
       setForm({ shiftName: "Shift 1 Pagi", badgeLabel: "Disahkan", activityTitle: "", notes: "" });
+      loadData();
+    } catch (err) {
+      toast((err as Error).message, { kind: "error" });
+    }
+  };
+
+  const openCreateInventory = () => {
+    setInvForm({ name: "", readyUnits: 1, totalUnits: 1, status: "Baik", tone: "emerald" });
+    setInvModal({ open: true, editing: null });
+  };
+
+  const openEditInventory = (item: PosInventoryItem) => {
+    setInvForm({
+      name: item.name,
+      readyUnits: item.readyUnits ?? 1,
+      totalUnits: item.totalUnits ?? 1,
+      status: item.status,
+      tone: item.tone,
+    });
+    setInvModal({ open: true, editing: item });
+  };
+
+  const handleSaveInventory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (invModal.editing) {
+        await apiFetch(`/mutasi/inventory/${invModal.editing.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(invForm),
+        });
+        toast("Perlengkapan pos diperbarui");
+      } else {
+        await apiFetch("/mutasi/inventory", {
+          method: "POST",
+          body: JSON.stringify(invForm),
+        });
+        toast("Perlengkapan pos ditambahkan");
+      }
+      setInvModal({ open: false, editing: null });
+      loadData();
+    } catch (err) {
+      toast((err as Error).message, { kind: "error" });
+    }
+  };
+
+  const handleDeleteInventory = async (item: PosInventoryItem) => {
+    if (!window.confirm(`Hapus perlengkapan "${item.name}"?`)) return;
+    try {
+      await apiFetch(`/mutasi/inventory/${item.id}`, { method: "DELETE" });
+      toast("Perlengkapan pos dihapus");
       loadData();
     } catch (err) {
       toast((err as Error).message, { kind: "error" });
@@ -109,17 +172,60 @@ export default function MutasiPage() {
         {/* Ringkasan Perlengkapan Pos & Ekspor */}
         <div className="lg:col-span-4 sentinel-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
-            <div>
-              <h2 className="text-base font-bold">Perlengkapan Pos & Arsip</h2>
-              <p className="text-xs text-[var(--text-secondary)]">Ringkasan kesiapan alat & ekspor laporan</p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold">Perlengkapan Pos & Arsip</h2>
+                <p className="text-xs text-[var(--text-secondary)]">Ringkasan kesiapan alat & ekspor laporan</p>
+              </div>
+              <button
+                onClick={openCreateInventory}
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white"
+              >
+                <Plus className="w-3.5 h-3.5" /> Tambah
+              </button>
             </div>
             <div className="space-y-2.5">
-              {STATIC_INVENTORY.map((inv) => (
-                <div key={inv.name} className="rounded-xl px-3.5 py-2.5 bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium">{inv.name}</span>
-                  <StatusBadge label={inv.status} tone={inv.tone} />
-                </div>
-              ))}
+              {inventory.length === 0 ? (
+                <p className="text-xs text-[var(--text-secondary)] py-3 text-center">Belum ada data perlengkapan pos.</p>
+              ) : (
+                inventory.map((inv) => (
+                  <div
+                    key={inv.id}
+                    onClick={() => setDetailInv(inv)}
+                    className="cursor-pointer rounded-xl px-3.5 py-2.5 bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] hover:border-sky-500/40 transition-colors flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="font-medium block truncate">{inv.name}</span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        {inv.readyUnits ?? 1}/{inv.totalUnits ?? 1} Unit
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <StatusBadge label={inv.status} tone={inv.tone} />
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditInventory(inv);
+                        }}
+                        title="Edit perlengkapan"
+                        className="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-sky-500/10 text-sky-700 dark:text-sky-400"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteInventory(inv);
+                        }}
+                        title="Hapus perlengkapan"
+                        className="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-rose-500/10 text-rose-700 dark:text-rose-400"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -165,6 +271,145 @@ export default function MutasiPage() {
             <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Simpan ke Mutasi</button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal Tambah / Edit Perlengkapan Pos */}
+      <Modal
+        open={invModal.open}
+        onClose={() => setInvModal({ open: false, editing: null })}
+        title={invModal.editing ? "Edit Perlengkapan Pos" : "Tambah Perlengkapan Pos"}
+        subtitle="Kelola daftar inventaris dan kesiapan alat di pos satpam."
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleSaveInventory} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Nama Perlengkapan *</label>
+            <input
+              required
+              value={invForm.name}
+              onChange={(e) => setInvForm({ ...invForm, name: e.target.value })}
+              placeholder="Contoh: Monitor CCTV & NVR Pos"
+              className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Unit Siap *</label>
+              <input
+                type="number"
+                required
+                min={0}
+                max={invForm.totalUnits}
+                value={invForm.readyUnits}
+                onChange={(e) => setInvForm({ ...invForm, readyUnits: Number(e.target.value) })}
+                className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Total Unit *</label>
+              <input
+                type="number"
+                required
+                min={1}
+                value={invForm.totalUnits}
+                onChange={(e) => {
+                  const nextTotal = Math.max(1, Number(e.target.value));
+                  setInvForm({
+                    ...invForm,
+                    totalUnits: nextTotal,
+                    readyUnits: Math.min(invForm.readyUnits, nextTotal),
+                  });
+                }}
+                className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Status / Keterangan *</label>
+              <input
+                required
+                value={invForm.status}
+                onChange={(e) => setInvForm({ ...invForm, status: e.target.value })}
+                placeholder="Contoh: Baik, Online, Perlu Cek"
+                className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Indikator Warna</label>
+              <select
+                value={invForm.tone}
+                onChange={(e) => setInvForm({ ...invForm, tone: e.target.value as PosInventoryItem["tone"] })}
+                className="sentinel-input w-full rounded-xl px-3 py-2 text-sm"
+              >
+                <option value="emerald">Hijau (Baik / Siap)</option>
+                <option value="amber">Kuning (Perlu Perhatian)</option>
+                <option value="rose">Merah (Rusak / Kurang)</option>
+                <option value="sky">Biru (Info)</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setInvModal({ open: false, editing: null })} className="px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--border-strong)]">Batal</button>
+            <button type="submit" className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">Simpan Perlengkapan</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Detail Perlengkapan Pos */}
+      <Modal
+        open={!!detailInv}
+        onClose={() => setDetailInv(null)}
+        title="Detail Perlengkapan Pos"
+        subtitle={detailInv?.name}
+        maxWidth="max-w-md"
+      >
+        {detailInv && (
+          <div className="space-y-4 text-xs">
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nama Perlengkapan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailInv.name}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Unit Siap / Total Unit</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailInv.readyUnits ?? 1} / {detailInv.totalUnits ?? 1} Unit
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Status Kesiapan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <StatusBadge label={detailInv.status} tone={detailInv.tone} />
+                </div>
+              </div>
+            </div>
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+              <button
+                onClick={() => {
+                  const target = detailInv;
+                  setDetailInv(null);
+                  handleDeleteInventory(target);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Hapus
+              </button>
+              <button
+                onClick={() => {
+                  const target = detailInv;
+                  setDetailInv(null);
+                  openEditInventory(target);
+                }}
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl font-semibold bg-blue-600 text-white"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit Perlengkapan
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </DashboardShell>
   );

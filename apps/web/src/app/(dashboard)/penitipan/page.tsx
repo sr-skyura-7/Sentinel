@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Camera,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Eye,
   LayoutGrid,
   List,
-  MapPin,
+  Lock,
   Pencil,
   Phone,
   Plus,
@@ -37,6 +39,7 @@ interface CustodyItem {
   photoLabel: string;
   status: "DITITIPKAN" | "SIAP_DIAMBIL" | "SUDAH_DIAMBIL";
   signatureUrl: string | null;
+  officer?: { id: number; fullName: string } | null;
   createdAt: string;
 }
 
@@ -74,7 +77,6 @@ export default function PenitipanPage() {
     phone: "",
     category: "Perlengkapan Kendaraan (Helm)",
     itemName: "",
-    rackCode: "Rak Pos Utama",
     conditionNote: "",
     status: "DITITIPKAN",
   });
@@ -102,7 +104,6 @@ export default function PenitipanPage() {
       phone: "",
       category: "Perlengkapan Kendaraan (Helm)",
       itemName: "",
-      rackCode: "Rak Pos Utama",
       conditionNote: "",
       status: "DITITIPKAN",
     });
@@ -117,7 +118,6 @@ export default function PenitipanPage() {
       phone: item.phone,
       category: item.category,
       itemName: item.itemName,
-      rackCode: item.rackCode,
       conditionNote: item.conditionNote ?? "",
       status: item.status,
     });
@@ -194,7 +194,12 @@ export default function PenitipanPage() {
         <MetricCard label="Barang dititipkan" value={String(stats.dititipkan).padStart(2, "0")} sublabel="Tersimpan di pos" accentColor="bg-sky-500" />
         <MetricCard label="Siap diambil" value={String(stats.siapDiambil).padStart(2, "0")} sublabel="Menunggu pemilik" accentColor="bg-amber-500" />
         <MetricCard label="Sudah diambil" value={String(stats.sudahDiambil).padStart(2, "0")} sublabel="Hari ini" accentColor="bg-emerald-500" />
-        <MetricCard label="Ruang simpan" value="A-02" sublabel="Lemari penitipan" accentColor="bg-violet-500" />
+        <MetricCard
+          label="Total penitipan"
+          value={String(stats.dititipkan + stats.siapDiambil + stats.sudahDiambil).padStart(2, "0")}
+          sublabel="Seluruh data tercatat"
+          accentColor="bg-violet-500"
+        />
       </div>
 
       {/* Header Daftar & View Toggle */}
@@ -278,7 +283,7 @@ export default function PenitipanPage() {
                     <Phone className="w-3.5 h-3.5 shrink-0" /> <span>{item.phone}</span>
                   </p>
                   <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" /> <span className="truncate">{item.rackCode}</span>
+                    <ClipboardList className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" /> <span className="truncate">{item.conditionNote || "Pos Utama"}</span>
                   </p>
                 </div>
 
@@ -320,7 +325,6 @@ export default function PenitipanPage() {
                 <th className="py-3 px-4">Tiket</th>
                 <th className="py-3 px-4">Penitip</th>
                 <th className="py-3 px-4">Nama Barang</th>
-                <th className="py-3 px-4">Rak</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
@@ -331,7 +335,6 @@ export default function PenitipanPage() {
                   <td className="py-3 px-4 font-bold">{item.ticketCode}</td>
                   <td className="py-3 px-4">{item.ownerName}</td>
                   <td className="py-3 px-4">{item.itemName}</td>
-                  <td className="py-3 px-4">{item.rackCode}</td>
                   <td className="py-3 px-4"><StatusBadge label={STATUS_LABEL[item.status]} tone={STATUS_TONE[item.status]} /></td>
                   <td className="py-3 px-4 text-right space-x-1.5">
                     <button onClick={(e) => { e.stopPropagation(); setDetailItem(item); }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] font-semibold">
@@ -353,7 +356,7 @@ export default function PenitipanPage() {
         open={formModal.open}
         onClose={() => setFormModal({ open: false, editing: null })}
         title={formModal.editing ? `Edit Penitipan · ${formModal.editing.ticketCode}` : "Catat Penitipan Barang Baru"}
-        subtitle="Registrasi cepat data penitip, identitas, dan lokasi rak pos."
+        subtitle="Registrasi cepat data penitip, identitas, dan rincian barang."
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-3">
@@ -384,8 +387,8 @@ export default function PenitipanPage() {
               <input required value={form.itemName} onChange={(e) => setForm({ ...form, itemName: e.target.value })} placeholder="Helm Full-Face NHK Predator" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Rak Pos / Catatan Kondisi</label>
-              <input value={form.rackCode} onChange={(e) => setForm({ ...form, rackCode: e.target.value })} placeholder="Rak Pos T-024 (1 Unit)" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Catatan Kondisi (Opsional)</label>
+              <input value={form.conditionNote} onChange={(e) => setForm({ ...form, conditionNote: e.target.value })} placeholder="1 Unit · Kondisi Baik" className="sentinel-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
           <div>
@@ -416,34 +419,114 @@ export default function PenitipanPage() {
         </form>
       </Modal>
 
-      {/* Modal Detail (with QR & Verifikasi TTD inside) */}
-      <Modal open={!!detailItem} onClose={() => setDetailItem(null)} title={`Detail Penitipan · ${detailItem?.ticketCode ?? ""}`} subtitle={detailItem?.itemName}>
+      {/* Modal Detail (sesuai desain Figma) */}
+      <Modal
+        open={!!detailItem}
+        onClose={() => setDetailItem(null)}
+        title={`Detail Informasi Penitipan Barang (${detailItem?.ticketCode ?? ""})`}
+        subtitle="Informasi lengkap registrasi data penitipan, identitas pemilik, dan foto fisik barang."
+      >
         {detailItem && (
           <div className="space-y-4 text-xs">
-            {getUploadUrl(detailItem.photoLabel) && (
-              <img
-                src={getUploadUrl(detailItem.photoLabel)!}
-                alt={detailItem.itemName}
-                className="w-full max-h-56 object-cover rounded-xl border border-[var(--border-subtle)]"
-              />
-            )}
-            <div className="grid sm:grid-cols-2 gap-3 rounded-xl p-4 bg-[var(--bg-elevated)]">
-              <div><span className="text-[var(--text-secondary)] block">Penitip</span><strong>{detailItem.ownerName}</strong></div>
-              <div><span className="text-[var(--text-secondary)] block">Identitas</span><strong>{detailItem.identityNumber}</strong></div>
-              <div><span className="text-[var(--text-secondary)] block">WhatsApp</span><strong>{detailItem.phone}</strong></div>
-              <div><span className="text-[var(--text-secondary)] block">Rak Pos</span><strong>{detailItem.rackCode}</strong></div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nama Lengkap Penitip (Pengunjung)</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.ownerName}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nomor Identitas (KTP / NIM)</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.identityNumber}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nomor Telepon / WhatsApp</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.phone}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Kategori & Lokasi Penyimpanan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-semibold text-sky-700 dark:text-sky-400">
+                  {detailItem.category}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Nama / Rincian Barang</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.itemName}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Status Penitipan</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {STATUS_LABEL[detailItem.status] ?? detailItem.status}
+                </div>
+              </div>
             </div>
+
+            <div>
+              <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Foto Barang Terunggah</span>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden">
+                <div className="flex items-center justify-between gap-3 p-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-lg border border-sky-500/30 bg-sky-500/10 flex flex-col items-center justify-center shrink-0 text-sky-700 dark:text-sky-400">
+                      <Camera className="w-4 h-4" />
+                      <span className="text-[9px] font-bold">FOTO</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{detailItem.photoLabel}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)] truncate">Foto diambil via pos satpam saat barang dititipkan.</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    ✓ SOP Terverifikasi
+                  </span>
+                </div>
+                {getUploadUrl(detailItem.photoLabel) && (
+                  <img
+                    src={getUploadUrl(detailItem.photoLabel)!}
+                    alt={detailItem.itemName}
+                    className="w-full max-h-48 object-cover border-t border-[var(--border-subtle)]"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Catatan Kondisi Fisik Barang</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  {detailItem.conditionNote || "-"}
+                </div>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Petugas Satpam Pemeriksa</span>
+                <div className="rounded-xl px-3 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] font-medium">
+                  {detailItem.officer ? `${detailItem.officer.fullName} (ID: ${detailItem.officer.id})` : "Petugas Pos Jaga"}
+                </div>
+              </div>
+            </div>
+
             {detailItem.signatureUrl && (
-              <div className="rounded-xl p-3 bg-[var(--bg-elevated)] space-y-1">
-                <span className="text-[var(--text-secondary)]">Bukti TTD Pengambilan:</span>
+              <div className="rounded-xl p-3 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1">
+                <span className="text-[11px] text-[var(--text-secondary)]">Bukti TTD Pengambilan:</span>
                 <img src={detailItem.signatureUrl} alt="Tanda tangan" className="h-20 object-contain" />
               </div>
             )}
-            <div className="flex flex-wrap justify-between gap-2">
-              <button onClick={() => { setDeleteItem(detailItem); setDetailItem(null); }} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30">
-                <Trash2 className="w-3.5 h-3.5" /> Hapus
-              </button>
+
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <Lock className="w-3.5 h-3.5" />
+                ID Registrasi: {detailItem.ticketCode} • Waktu:{" "}
+                {new Date(detailItem.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
+              </span>
               <div className="flex flex-wrap gap-2">
+                <button onClick={() => { setDeleteItem(detailItem); setDetailItem(null); }} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30">
+                  <Trash2 className="w-3.5 h-3.5" /> Hapus
+                </button>
                 <button onClick={() => { setQrItem(detailItem); setDetailItem(null); }} className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl font-semibold border border-[var(--border-strong)]">
                   <QrCode className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" /> Tiket QR
                 </button>
@@ -470,7 +553,7 @@ export default function PenitipanPage() {
             </div>
             <div>
               <p className="text-base font-bold">{qrItem.itemName}</p>
-              <p className="text-xs text-[var(--text-secondary)]">{qrItem.ownerName} · {qrItem.rackCode}</p>
+              <p className="text-xs text-[var(--text-secondary)]">{qrItem.ownerName}</p>
             </div>
             <button onClick={() => window.print()} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-blue-600 text-white">Cetak Tiket QR</button>
           </div>
