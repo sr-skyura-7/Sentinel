@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getStoredUser } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Modal, StatusBadge } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ToastProvider";
@@ -61,6 +61,7 @@ export default function PetugasPage() {
   const [filter, setFilter] = useState<string>("ALL");
   const [modal, setModal] = useState<{ open: boolean; editing: Officer | null }>({ open: false, editing: null });
   const [deleteOfficer, setDeleteOfficer] = useState<Officer | null>(null);
+  const [isKomandan, setIsKomandan] = useState(false);
   const [form, setForm] = useState({
     employeeCode: "",
     fullName: "",
@@ -87,6 +88,8 @@ export default function PetugasPage() {
   }, [toast]);
 
   useEffect(() => {
+    const user = getStoredUser<{ role?: string }>();
+    setIsKomandan(user?.role === "KOMANDAN");
     loadData();
   }, [loadData]);
 
@@ -179,9 +182,11 @@ export default function PetugasPage() {
             <RefreshCw className={`w-3.5 h-3.5 text-sky-700 dark:text-sky-400 transition-transform duration-300 group-hover:rotate-45 ${refreshing ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Segarkan</span>
           </button>
-          <button onClick={openCreate} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.98] transition-all">
-            <Plus className="w-4 h-4" /> Tambah Petugas Baru
-          </button>
+          {isKomandan && (
+            <button onClick={openCreate} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.98] transition-all">
+              <Plus className="w-4 h-4" /> Tambah Petugas Baru
+            </button>
+          )}
         </div>
       </div>
 
@@ -228,14 +233,16 @@ export default function PetugasPage() {
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <button onClick={() => openEdit(o)} className="flex-1 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-blue-600/20 border border-[var(--border-subtle)] inline-flex items-center justify-center gap-1.5">
-                <Pencil className="w-3.5 h-3.5" /> Edit Profil
-              </button>
-              <button onClick={() => setDeleteOfficer(o)} className="px-2.5 py-2 rounded-xl text-xs text-rose-700 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/10" aria-label="Hapus petugas">
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {isKomandan && (
+              <div className="flex gap-2">
+                <button onClick={() => openEdit(o)} className="flex-1 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] hover:bg-blue-600/20 border border-[var(--border-subtle)] inline-flex items-center justify-center gap-1.5">
+                  <Pencil className="w-3.5 h-3.5" /> Edit Profil
+                </button>
+                <button onClick={() => setDeleteOfficer(o)} className="px-2.5 py-2 rounded-xl text-xs text-rose-700 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/10" aria-label="Hapus petugas">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
           ))
         )}

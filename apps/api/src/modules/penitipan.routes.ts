@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '@sentinel/database';
-import { AuthenticatedRequest, parsePositiveIntId, requireAuth } from '../common/auth';
+import { AuthenticatedRequest, parsePositiveIntId, requireAuth, requireRole } from '../common/auth';
 import { uploadPhoto } from '../common/upload';
 
 export const penitipanRouter = Router();
@@ -143,7 +143,7 @@ penitipanRouter.post('/:id/verify-pickup', async (req, res) => {
   }
 });
 
-penitipanRouter.delete('/:id', async (req, res) => {
+penitipanRouter.delete('/:id', requireRole('KOMANDAN'), async (req, res) => {
   try {
     const id = parsePositiveIntId(req.params.id);
     if (!id) {

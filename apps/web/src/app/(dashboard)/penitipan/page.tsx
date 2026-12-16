@@ -25,7 +25,7 @@ import {
   User,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { apiFetch, getUploadUrl } from "@/lib/api";
+import { apiFetch, getStoredUser, getUploadUrl } from "@/lib/api";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { MetricCard, Modal, StatusBadge } from "@/components/ui/Primitives";
 import { SignaturePad } from "@/components/shared/SignaturePad";
@@ -77,6 +77,7 @@ export default function PenitipanPage() {
   const [verifyItem, setVerifyItem] = useState<CustodyItem | null>(null);
   const [verifyChecked, setVerifyChecked] = useState(true);
   const [deleteItem, setDeleteItem] = useState<CustodyItem | null>(null);
+  const [isKomandan, setIsKomandan] = useState(false);
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
@@ -105,6 +106,11 @@ export default function PenitipanPage() {
       setRefreshing(false);
     }
   }, [search, statusFilter, toast]);
+
+  useEffect(() => {
+    const user = getStoredUser<{ role?: string }>();
+    setIsKomandan(user?.role === "KOMANDAN");
+  }, []);
 
   const copyText = async (value: string, key: string, label: string) => {
     if (!value || value === "-") return;
@@ -614,7 +620,7 @@ export default function PenitipanPage() {
                 {new Date(detailItem.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB
               </span>
               <div className="flex flex-wrap gap-2">
-                {detailItem.status !== "SUDAH_DIAMBIL" && (
+                {isKomandan && detailItem.status !== "SUDAH_DIAMBIL" && (
                   <button onClick={() => { setDeleteItem(detailItem); setDetailItem(null); }} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-400 border border-rose-500/30">
                     <Trash2 className="w-3.5 h-3.5" /> Hapus
                   </button>
